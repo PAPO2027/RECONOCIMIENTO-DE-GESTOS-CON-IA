@@ -357,16 +357,18 @@ function showFace(result) {
   const mouthPucker = scores.mouthPucker || 0;
   const mouthFunnel = scores.mouthFunnel || 0;
   const cheekPuff = scores.cheekPuff || 0;
+  const tongueOut = scores.tongueOut || scores.tongue_out || 0;
   const actions = [];
   if (blinkLeft > 0.62 && blinkRight < 0.38) actions.push("Guiño del ojo izquierdo");
   else if (blinkRight > 0.62 && blinkLeft < 0.38) actions.push("Guiño del ojo derecho");
   else if (blinkLeft > 0.62 && blinkRight > 0.62) actions.push("Parpadeo");
+  if (tongueOut > 0.45) actions.push("Lengua afuera");
   if (mouthPucker > 0.55 || mouthFunnel > 0.58) actions.push("Labios fruncidos / gesto de beso");
   if (cheekPuff > 0.45) actions.push("Mejillas infladas");
   if (mouthOpen > 0.55) actions.push("Boca abierta");
   faceActionValue.textContent = actions.length ? actions.join(" · ") : "Sin acción destacada";
   faceActionDetail.textContent =
-    "Ojo izq. " +
+    "Lengua " + Math.round(tongueOut * 100) + "% · Ojo izq. " +
     Math.round(blinkLeft * 100) + "% · Ojo der. " + Math.round(blinkRight * 100) +
     "% · Boca " + Math.round(mouthOpen * 100) + "% · Mejillas " +
     Math.round(cheekPuff * 100) + "%";
