@@ -350,6 +350,9 @@ function showFace(result) {
   const mouthOpen = scores.jawOpen || 0;
   const blinkLeft = scores.eyeBlinkLeft || 0;
   const blinkRight = scores.eyeBlinkRight || 0;
+  const smileLeft = scores.mouthSmileLeft || 0;
+  const smileRight = scores.mouthSmileRight || 0;
+  const smileScore = (smileLeft + smileRight) / 2;
   faceValue.textContent = "Rostro detectado";
   faceDetail.textContent = "Malla facial activa · " + result.faceLandmarks[0].length + " puntos detectados.";
 
@@ -359,9 +362,15 @@ function showFace(result) {
   const cheekPuff = scores.cheekPuff || 0;
   const tongueOut = scores.tongueOut || scores.tongue_out || 0;
   const actions = [];
-  if (blinkLeft > 0.62 && blinkRight < 0.38) actions.push("Guiño del ojo izquierdo");
-  else if (blinkRight > 0.62 && blinkLeft < 0.38) actions.push("Guiño del ojo derecho");
-  else if (blinkLeft > 0.62 && blinkRight > 0.62) actions.push("Parpadeo");
+  // Los blendshapes de MediaPipe miden por separado el cierre de cada ojo.
+  // Se usan umbrales algo más tolerantes para detectar guiños reales sin
+  // confundirlos con un parpadeo simultáneo.
+  if (blinkLeft > 0.52 && blinkRight < 0.32) actions.push("Guiño del ojo izquierdo");
+  else if (blinkRight > 0.52 && blinkLeft < 0.32) actions.push("Guiño del ojo derecho");
+  else if (blinkLeft > 0.52 && blinkRight > 0.52) actions.push("Parpadeo");
+  // La sonrisa se reconoce con los blendshapes mouthSmileLeft y mouthSmileRight.
+  if (smileScore > 0.42 || (smileLeft > 0.58 && smileRight > 0.30) ||
+      (smileRight > 0.58 && smileLeft > 0.30)) actions.push("Sonrisa detectada");
   if (tongueOut > 0.45) actions.push("Lengua afuera");
   if (mouthPucker > 0.55 || mouthFunnel > 0.58) actions.push("Labios fruncidos / gesto de beso");
   if (cheekPuff > 0.45) actions.push("Mejillas infladas");
@@ -370,8 +379,8 @@ function showFace(result) {
   faceActionDetail.textContent =
     "Lengua " + Math.round(tongueOut * 100) + "% · Ojo izq. " +
     Math.round(blinkLeft * 100) + "% · Ojo der. " + Math.round(blinkRight * 100) +
-    "% · Boca " + Math.round(mouthOpen * 100) + "% · Mejillas " +
-    Math.round(cheekPuff * 100) + "%";
+    "% · Sonrisa " + Math.round(smileScore * 100) + "% · Boca " +
+    Math.round(mouthOpen * 100) + "% · Mejillas " + Math.round(cheekPuff * 100) + "%";
   if (isFeatureSelected("head")) updateHeadPose(result.facialTransformationMatrixes?.[0]);
   else { headValue.textContent = "Desactivado"; headDetail.textContent = "Activa Movimiento de cabeza en la configuración."; headModel.style.transform = "rotateX(0deg) rotateY(0deg) rotateZ(0deg)"; }
   if (!isFeatureSelected("face")) { faceValue.textContent = "Desactivado"; faceDetail.textContent = "Activa Rostro en la configuración."; }
