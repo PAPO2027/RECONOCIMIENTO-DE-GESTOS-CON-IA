@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#070b16" />
-    <meta name="description" content="Reconocimiento de manos, rostro y orientación de cabeza con inteligencia artificial." />
+    <meta name="description" content="Reconocimiento independiente de manos, rostro y orientación de cabeza con inteligencia artificial." />
     <title>Reconocimiento Facial y Manos | IA</title>
   </head>
   <body>
@@ -23,7 +23,7 @@
           <div class="hero-copy">
             <p class="eyebrow"><span></span> SISTEMA DE VISIÓN ARTIFICIAL</p>
             <h1>RECONOCIMIENTO<br /><em>FACIAL Y MANOS</em></h1>
-            <p class="hero-description">Explora el reconocimiento de gestos y rasgos faciales mediante inteligencia artificial. Activa tu cámara y observa el análisis en tiempo real.</p>
+            <p class="hero-description">Explora el reconocimiento de manos, gestos y puntos faciales mediante inteligencia artificial. Activa tu cámara y observa el análisis en tiempo real.</p>
             <div class="hero-tags"><span>IA EN TIEMPO REAL</span><span>MEDIAPIPE</span><span>PROCESAMIENTO LOCAL</span></div>
           </div>
           <div class="hero-orbit" aria-hidden="true">
@@ -40,9 +40,9 @@
           </div>
           <div class="feature-options">
             <label class="feature-option"><input type="checkbox" data-feature="hands" checked><span class="feature-check"></span><span class="feature-emoji">✋</span><span><b>Manos y dedos</b><small>Gestos, señas y dedos levantados</small></span></label>
-            <label class="feature-option"><input type="checkbox" data-feature="face" checked><span class="feature-check"></span><span class="feature-emoji">◎</span><span><b>Rostro</b><small>Rostro y expresiones visibles</small></span></label>
+            <label class="feature-option"><input type="checkbox" data-feature="face" checked><span class="feature-check"></span><span class="feature-emoji">◎</span><span><b>Rostro</b><small>Detección y puntos faciales</small></span></label>
             <label class="feature-option"><input type="checkbox" data-feature="head" checked><span class="feature-check"></span><span class="feature-emoji">⌁</span><span><b>Movimiento de cabeza</b><small>Dirección y ángulos 3D</small></span></label>
-            <label class="feature-option"><input type="checkbox" data-feature="faceActions" checked><span class="feature-check"></span><span class="feature-emoji">◌</span><span><b>Acciones faciales</b><small>Guiños, lengua, labios y mejillas</small></span></label>
+            <label class="feature-option"><input type="checkbox" data-feature="faceActions" checked><span class="feature-check"></span><span class="feature-emoji">◌</span><span><b>Acciones faciales</b><small>Guiños, parpadeos y movimientos de boca</small></span></label>
           </div>
           <p class="picker-summary" id="selectionSummary">4 funciones seleccionadas</p>
         </section>
@@ -82,7 +82,7 @@
             </article>
 
             <article class="data-card glass-panel" data-feature-card="face">
-              <div class="data-card-heading"><span class="data-icon face-icon">◎</span><div><h3>Expresiones faciales</h3><p>INDICADORES VISIBLES ESTIMADOS</p></div><span class="card-number">02</span></div>
+              <div class="data-card-heading"><span class="data-icon face-icon">◎</span><div><h3>Detección facial</h3><p>UBICACIÓN Y PUNTOS DEL ROSTRO</p></div><span class="card-number">02</span></div>
               <div class="data-result" id="faceValue">Esperando...</div>
               <p class="data-description" id="faceDetail">La IA buscará un rostro y analizará movimientos faciales visibles.</p>
             </article>
@@ -95,7 +95,7 @@
             </article>
 
             <article class="data-card glass-panel" data-feature-card="faceActions">
-              <div class="data-card-heading"><span class="data-icon face-icon">◌</span><div><h3>Acciones faciales</h3><p>LENGUA, OJOS Y BOCA</p></div><span class="card-number">05</span></div>
+              <div class="data-card-heading"><span class="data-icon face-icon">◌</span><div><h3>Acciones faciales</h3><p>OJOS Y BOCA</p></div><span class="card-number">05</span></div>
               <div class="data-result" id="faceActionValue">Esperando...</div>
               <p class="data-description" id="faceActionDetail">Se analizarán movimientos visibles de los ojos y la boca.</p>
             </article>
@@ -106,7 +106,7 @@
           <div>
             <p class="section-index">04 — MODELO PERSONALIZADO</p>
             <h2>Personalizar reconocimiento de señas</h2>
-            <p class="custom-model-copy">El sistema incluye señas comunes y algunas posiciones adicionales de dedos. También puede mostrar expresiones aproximadas como alegría, enojo, tristeza o sorpresa, además de acciones como sacar la lengua, guiñar, inflar las mejillas y fruncir los labios.</p>
+            <p class="custom-model-copy">El sistema reconoce señas comunes y posiciones de los dedos. El análisis facial se mantiene separado y detecta puntos del rostro, orientación de la cabeza y movimientos visibles de ojos y boca.</p>
           </div>
           <div class="custom-model-controls">
             <input id="customGestureInput" type="file" accept=".task" hidden />
@@ -121,7 +121,7 @@
             <article class="legend-card"><span class="legend-symbol">✋</span><div><h3>Manos</h3><p>Reconoce gestos comunes y estima qué dedos están levantados.</p></div></article>
             <article class="legend-card"><span class="legend-symbol">◎</span><div><h3>Rostro</h3><p>Detecta la presencia del rostro y observa puntos faciales.</p></div></article>
             <article class="legend-card"><span class="legend-symbol">⌁</span><div><h3>Cabeza</h3><p>Muestra giros en tres ejes y una vista 3D orientativa.</p></div></article>
-            <article class="legend-card"><span class="legend-symbol">◉</span><div><h3>Expresiones</h3><p>Estima expresiones visibles como alegría, enojo, tristeza y sorpresa.</p></div></article>
+            <article class="legend-card"><span class="legend-symbol">◉</span><div><h3>Acciones faciales</h3><p>Observa movimientos visibles de ojos y boca, sin clasificar emociones.</p></div></article>
           </div>
         </section>
         <p class="privacy-note"><span>◆</span> PRIVACIDAD: el video se procesa en tu navegador. Esta página no graba ni guarda imágenes. Las expresiones son estimaciones visuales y no indican con certeza cómo se siente una persona.</p>
