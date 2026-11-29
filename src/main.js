@@ -206,29 +206,81 @@ function showHands(result) {
     handDetail.textContent = "Muestra una o ambas manos frente a la cámara.";
     return;
   }
+
   const descriptions = hands.map((hand, index) => {
     const raised = identifyRaisedFingers(hand);
     const side = result.handednesses?.[index]?.[0]?.displayName;
-    const sideLabel = side === "Left" ? "izquierda" : side === "Right" ? "derecha" : "mano";
+    const sideLabel = side === "Left" ? "Izquierda" : side === "Right" ? "Derecha" : "Mano";
     const modelGesture = gestures[index]?.[0];
-    const known = modelGesture && modelGesture.score > 0.55 ? gestureNames[modelGesture.categoryName] : "";
-    const fingerText = raised.length ? raised.join(", ") : "ningún dedo extendido";
-    return sideLabel + ": " + (known ? known + " · " : "") + fingerText;
+    const detectedSignal = modelGesture && modelGesture.score >= 0.60
+      ? gestureNames[modelGesture.categoryName]
+      : null;
+
+    // Si el clasificador reconoce una seña, se muestra solo la seña.
+    // El conteo de dedos se utiliza únicamente cuando no hay una seña reconocida.
+    if (detectedSignal) return sideLabel + ": " + detectedSignal;
+    if (raised.length) return sideLabel + ": Dedos levantados: " + raised.join(", ");
+    return sideLabel + ": Ningún dedo levantado";
   });
+
   gestureValue.textContent = descriptions.join(" | ");
-  const confidence = gestures[0]?.[0]?.score ? Math.round(gestures[0][0].score * 100) : 0;
-  handDetail.textContent = hands.length + " mano(s) · Confianza del gesto: " + confidence + "% · " + getHandMovement(hands, result.handednesses || []);
+  const signalConfidences = hands.map((_, index) => {
+    const top = gestures[index]?.[0];
+    const label = top && gestureNames[top.categoryName];
+    if (!label || top.score < 0.60) return null;
+    const side = result.handednesses?.[index]?.[0]?.displayName;
+    const sideLabel = side === "Left" ? "izquierda" : side === "Right" ? "derecha" : "mano";
+    return sideLabel + " " + Math.round(top.score * 100) + "%";
+  }).filter(Boolean);
+
+  handDetail.textContent = hands.length + " mano(s) · " +
+    (signalConfidences.length ? "Confianza de seña: " + signalConfidences.join(" / ") : "Lectura de dedos activa") +
+    " · " + getHandMovement(hands, result.handednesses || []);
+}
+
+function distance3D(a, b) {
+  return Math.hypot(
+    a.x - b.x,
+    a.y - b.y,
+    (a.z || 0) - (b.z || 0)
+  );
+}
+
+function angleAtJoint(a, joint, c) {
+  const ax = a.x - joint.x;
+  const ay = a.y - joint.y;
+  const az = (a.z || 0) - (joint.z || 0);
+  const cx = c.x - joint.x;
+  const cy = c.y - joint.y;
+  const cz = (c.z || 0) - (joint.z || 0);
+  const denominator = Math.hypot(ax, ay, az) * Math.hypot(cx, cy, cz);
+  if (!denominator) return 0;
+  const cosine = Math.max(-1, Math.min(1, (ax * cx + ay * cy + az * cz) / denominator));
+  return Math.acos(cosine) * 180 / Math.PI;
 }
 
 function identifyRaisedFingers(hand) {
   if (!hand || hand.length < 21) return [];
-  const dist = (a, b) => Math.hypot(hand[a].x-hand[b].x, hand[a].y-hand[b].y, (hand[a].z || 0)-(hand[b].z || 0));
+
   const raised = [];
-  if (dist(4, 5) > dist(3, 5) + 0.025) raised.push("pulgar");
-  if (dist(8, 0) > dist(6, 0) + 0.035) raised.push("índice");
-  if (dist(12, 0) > dist(10, 0) + 0.035) raised.push("medio");
-  if (dist(16, 0) > dist(14, 0) + 0.035) raised.push("anular");
-  if (dist(20, 0) > dist(18, 0) + 0.035) raised.push("meñique");
+  const extendedFinger = (mcp, pip, dip, tip) => {
+    const jointAngle = angleAtJoint(hand[mcp], hand[pip], hand[dip]);
+    const tipReach = distance3D(hand[0], hand[tip]);
+    const pipReach = distance3D(hand[0], hand[pip]);
+    return jointAngle > 150 && tipReach > pipReach + 0.015;
+  };
+
+  // El pulgar se evalúa por su apertura respecto al índice y su extensión.
+  const thumbAngle = angleAtJoint(hand[2], hand[3], hand[4]);
+  const thumbSpread = distance3D(hand[4], hand[5]) > distance3D(hand[3], hand[5]) + 0.02;
+  const thumbReach = distance3D(hand[0], hand[4]) > distance3D(hand[0], hand[3]) + 0.01;
+  if (thumbAngle > 135 && thumbSpread && thumbReach) raised.push("pulgar");
+
+  if (extendedFinger(5, 6, 7, 8)) raised.push("índice");
+  if (extendedFinger(9, 10, 11, 12)) raised.push("medio");
+  if (extendedFinger(13, 14, 15, 16)) raised.push("anular");
+  if (extendedFinger(17, 18, 19, 20)) raised.push("meñique");
+
   return raised;
 }
 
@@ -295,25 +347,47 @@ function updateHeadPose(matrix) {
     headDetail.textContent = "Esperando la matriz facial 3D.";
     return;
   }
-  // Matriz 4x4 de transformación facial; conversión de su bloque de rotación a Euler.
-  const r00 = values[0], r10 = values[1], r20 = values[2];
-  const r21 = values[6], r22 = values[10];
+
+  // Face Landmarker entrega la matriz 4x4 en orden column-major.
+  // Se extrae la rotación y se normaliza para reducir el efecto de la escala.
+  let r00 = values[0], r10 = values[1], r20 = values[2];
+  let r21 = values[6], r22 = values[10];
+  const scale = Math.hypot(values[0], values[4], values[8]) || 1;
+  r00 /= scale;
+  r10 /= scale;
+  r20 /= scale;
+  r21 /= scale;
+  r22 /= scale;
+
   const pitch = Math.asin(Math.max(-1, Math.min(1, -r20))) * 180 / Math.PI;
   const yaw = Math.atan2(r10, r00) * 180 / Math.PI;
   const roll = Math.atan2(r21, r22) * 180 / Math.PI;
+
   const smooth = 0.32;
   smoothedHeadAngles.yaw += (yaw - smoothedHeadAngles.yaw) * smooth;
   smoothedHeadAngles.pitch += (pitch - smoothedHeadAngles.pitch) * smooth;
   smoothedHeadAngles.roll += (roll - smoothedHeadAngles.roll) * smooth;
+
   const y = smoothedHeadAngles.yaw;
   const p = smoothedHeadAngles.pitch;
   const r = smoothedHeadAngles.roll;
+  const horizontal = y > 13 ? "derecha" : y < -13 ? "izquierda" : "";
+  const vertical = p < -12 ? "arriba" : p > 12 ? "abajo" : "";
+
   let direction = "Mirando al frente";
-  if (Math.abs(y) > 12) direction = y > 0 ? "Giro hacia un lado" : "Giro hacia el otro lado";
-  else if (Math.abs(p) > 12) direction = p > 0 ? "Cabeza hacia abajo" : "Cabeza hacia arriba";
-  else if (Math.abs(r) > 12) direction = r > 0 ? "Inclinación lateral" : "Inclinación lateral";
+  if (vertical && horizontal) {
+    direction = "Mirando hacia " + vertical + " y a la " + horizontal;
+  } else if (vertical) {
+    direction = "Mirando hacia " + vertical;
+  } else if (horizontal) {
+    direction = "Mirando a la " + horizontal;
+  } else if (Math.abs(r) > 16) {
+    direction = r > 0 ? "Cabeza inclinada a la derecha" : "Cabeza inclinada a la izquierda";
+  }
+
   headValue.textContent = direction;
-  headDetail.textContent = "Yaw " + y.toFixed(0) + "° · Pitch " + p.toFixed(0) + "° · Roll " + r.toFixed(0) + "°";
+  headDetail.textContent = "Yaw " + y.toFixed(0) + "° · Pitch " + p.toFixed(0) +
+    "° · Roll " + r.toFixed(0) + "°";
   headModel.style.transform = "rotateX(" + (-p) + "deg) rotateY(" + y + "deg) rotateZ(" + (-r) + "deg)";
 }
 
