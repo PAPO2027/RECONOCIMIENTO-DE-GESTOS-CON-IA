@@ -348,22 +348,38 @@ function updateHeadPose(matrix) {
     return;
   }
 
-  // Face Landmarker entrega la matriz 4x4 en orden column-major.
-  // Se extrae la rotación y se normaliza para reducir el efecto de la escala.
-  let r00 = values[0], r10 = values[1], r20 = values[2];
-  let r21 = values[6], r22 = values[10];
-  const scale = Math.hypot(values[0], values[4], values[8]) || 1;
-  r00 /= scale;
-  r10 /= scale;
-  r20 /= scale;
-  r21 /= scale;
-  r22 /= scale;
+  // MediaPipe entrega la matriz 4x4 aplanada en orden column-major:
+  // element(row, column) = values[column * 4 + row].
+  // Se recuperan los nueve elementos de rotación y se elimina la escala uniforme.
+  const m00 = values[0],  m01 = values[4],  m02 = values[8];
+  const m10 = values[1],  m11 = values[5],  m12 = values[9];
+  const m20 = values[2],  m21 = values[6],  m22 = values[10];
 
-  const pitch = Math.asin(Math.max(-1, Math.min(1, -r20))) * 180 / Math.PI;
-  const yaw = Math.atan2(r10, r00) * 180 / Math.PI;
-  const roll = Math.atan2(r21, r22) * 180 / Math.PI;
+  const scaleX = Math.hypot(m00, m10, m20);
+  const scaleY = Math.hypot(m01, m11, m21);
+  const scaleZ = Math.hypot(m02, m12, m22);
+  if (Math.min(scaleX, scaleY, scaleZ) < 1e-6) {
+    headValue.textContent = "No se pudo calcular";
+    headDetail.textContent = "La matriz de orientación no es válida.";
+    return;
+  }
 
-  const smooth = 0.32;
+  const r00 = m00 / scaleX;
+  const r01 = m01 / scaleY;
+  const r02 = m02 / scaleZ;
+  const r10 = m10 / scaleX;
+  const r11 = m11 / scaleY;
+  const r12 = m12 / scaleZ;
+  const r20 = m20 / scaleX;
+  const r21 = m21 / scaleY;
+  const r22 = m22 / scaleZ;
+
+  // Descomposición Euler Z-Y-X: yaw (giro), pitch (arriba/abajo), roll (inclinación).
+  const pitch = Math.asin(Math.max(-1, Math.min(1, -r12))) * 180 / Math.PI;
+  const yaw = Math.atan2(r02, r22) * 180 / Math.PI;
+  const roll = Math.atan2(r10, r11) * 180 / Math.PI;
+
+  const smooth = 0.38;
   smoothedHeadAngles.yaw += (yaw - smoothedHeadAngles.yaw) * smooth;
   smoothedHeadAngles.pitch += (pitch - smoothedHeadAngles.pitch) * smooth;
   smoothedHeadAngles.roll += (roll - smoothedHeadAngles.roll) * smooth;
@@ -371,7 +387,10 @@ function updateHeadPose(matrix) {
   const y = smoothedHeadAngles.yaw;
   const p = smoothedHeadAngles.pitch;
   const r = smoothedHeadAngles.roll;
-  const horizontal = y > 13 ? "derecha" : y < -13 ? "izquierda" : "";
+
+  // La vista de cámara está reflejada horizontalmente (scaleX(-1));
+  // por eso se invierte yaw para que izquierda/derecha coincidan con la vista del usuario.
+  const horizontal = y > 13 ? "izquierda" : y < -13 ? "derecha" : "";
   const vertical = p < -12 ? "arriba" : p > 12 ? "abajo" : "";
 
   let direction = "Mirando al frente";
@@ -388,7 +407,8 @@ function updateHeadPose(matrix) {
   headValue.textContent = direction;
   headDetail.textContent = "Yaw " + y.toFixed(0) + "° · Pitch " + p.toFixed(0) +
     "° · Roll " + r.toFixed(0) + "°";
-  headModel.style.transform = "rotateX(" + (-p) + "deg) rotateY(" + y + "deg) rotateZ(" + (-r) + "deg)";
+  headModel.style.transform =
+    "rotateX(" + (-p) + "deg) rotateY(" + (-y) + "deg) rotateZ(" + (-r) + "deg)";
 }
 
 function drawConnections(points, connections, color, width) {
