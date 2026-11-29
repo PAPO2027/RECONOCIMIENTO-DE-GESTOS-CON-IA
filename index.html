@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#070b16" />
-    <meta name="description" content="Reconocimiento de manos, rostro, orientación de cabeza y objetos con inteligencia artificial." />
+    <meta name="description" content="Reconocimiento de manos, rostro y orientación de cabeza con inteligencia artificial." />
     <title>Reconocimiento Facial y Manos | IA</title>
   </head>
   <body>
@@ -42,10 +42,9 @@
             <label class="feature-option"><input type="checkbox" data-feature="hands" checked><span class="feature-check"></span><span class="feature-emoji">✋</span><span><b>Manos y dedos</b><small>Gestos, señas y dedos levantados</small></span></label>
             <label class="feature-option"><input type="checkbox" data-feature="face" checked><span class="feature-check"></span><span class="feature-emoji">◎</span><span><b>Rostro</b><small>Detección y malla facial</small></span></label>
             <label class="feature-option"><input type="checkbox" data-feature="head" checked><span class="feature-check"></span><span class="feature-emoji">⌁</span><span><b>Movimiento de cabeza</b><small>Dirección y ángulos 3D</small></span></label>
-            <label class="feature-option"><input type="checkbox" data-feature="objects" checked><span class="feature-check"></span><span class="feature-emoji">◉</span><span><b>Objetos</b><small>Objetos cotidianos y modelos propios</small></span></label>
             <label class="feature-option"><input type="checkbox" data-feature="faceActions" checked><span class="feature-check"></span><span class="feature-emoji">◌</span><span><b>Acciones faciales</b><small>Guiños, parpadeos y boca</small></span></label>
           </div>
-          <p class="picker-summary" id="selectionSummary">5 funciones seleccionadas</p>
+          <p class="picker-summary" id="selectionSummary">4 funciones seleccionadas</p>
         </section>
 
         <section class="scanner-layout">
@@ -95,12 +94,6 @@
               <div class="head-visual-wrap"><div class="head-3d" id="headModel"><span class="head-eye left"></span><span class="head-eye right"></span><span class="head-nose"></span><span class="head-mouth"></span></div><span class="head-axis">ROTACIÓN 3D</span></div>
             </article>
 
-            <article class="data-card glass-panel" data-feature-card="objects">
-              <div class="data-card-heading"><span class="data-icon">◉</span><div><h3>Detección de objetos</h3><p>OBJETOS COTIDIANOS</p></div><span class="card-number">04</span></div>
-              <div class="data-result" id="objectValue">Esperando...</div>
-              <p class="data-description" id="objectDetail">El modelo general buscará objetos conocidos en la cámara.</p>
-            </article>
-
             <article class="data-card glass-panel" data-feature-card="faceActions">
               <div class="data-card-heading"><span class="data-icon face-icon">◌</span><div><h3>Acciones faciales</h3><p>PARPADEO Y GUIÑOS</p></div><span class="card-number">05</span></div>
               <div class="data-result" id="faceActionValue">Esperando...</div>
@@ -111,16 +104,14 @@
 
         <section class="custom-model-section glass-panel">
           <div>
-            <p class="section-index">04 — ENTRENAMIENTO PERSONALIZADO</p>
-            <h2>Agregar un modelo propio</h2>
-            <p class="custom-model-copy">Cuando entrenes un detector de objetos compatible con MediaPipe, carga aquí su archivo .tflite. El modelo se ejecutará en tu navegador.</p>
+            <p class="section-index">04 — MODELO PERSONALIZADO</p>
+            <h2>Personalizar reconocimiento de señas</h2>
+            <p class="custom-model-copy">Carga un modelo .task compatible con MediaPipe Gesture Recognizer para ampliar los gestos que reconoce la cámara.</p>
           </div>
           <div class="custom-model-controls">
-            <input id="customModelInput" type="file" accept=".tflite" hidden />
-            <button class="button button-primary" id="customModelButton">CARGAR MODELO DE OBJETOS (.TFLITE)</button>
             <input id="customGestureInput" type="file" accept=".task" hidden />
             <button class="button button-primary" id="customGestureButton">CARGAR MODELO DE SEÑAS (.TASK)</button>
-            <span class="custom-model-note">Los modelos propios deben entrenarse antes y ser compatibles con MediaPipe Object Detector o Gesture Recognizer.</span>
+            <span class="custom-model-note">El modelo debe estar entrenado y ser compatible con MediaPipe Gesture Recognizer (.task).</span>
           </div>
         </section>
 
