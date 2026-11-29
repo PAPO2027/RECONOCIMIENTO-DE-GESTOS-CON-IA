@@ -98,7 +98,10 @@ async function loadModels() {
     const gesture = await GestureRecognizer.createFromOptions(vision, {
       baseOptions: { modelAssetPath: MODELS.gesture, delegate },
       runningMode: "VIDEO",
-      numHands: 2
+      numHands: 2,
+      minHandDetectionConfidence: 0.45,
+      minHandPresenceConfidence: 0.45,
+      minTrackingConfidence: 0.45
     });
     const face = await FaceLandmarker.createFromOptions(vision, {
       baseOptions: { modelAssetPath: MODELS.face, delegate },
@@ -178,6 +181,8 @@ function renderLoop() {
   if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
     lastVideoTime = video.currentTime;
     const timestamp = performance.now();
+    // La detección de manos analiza el fotograma completo de la cámara,
+    // sin depender de que el rostro esté detectado ni de su posición.
     if (isFeatureSelected("hands")) {
       latestHandResult = gestureRecognizer.recognizeForVideo(video, timestamp);
     } else {
@@ -329,45 +334,12 @@ function getHandMovement(hands, handednesses) {
   return label;
 }
 
-function classifyFacialExpressions(scores) {
-  const average = (left, right) => ((scores[left] || 0) + (scores[right] || 0)) / 2;
-  const smile = average("mouthSmileLeft", "mouthSmileRight");
-  const frown = average("mouthFrownLeft", "mouthFrownRight");
-  const browDown = average("browDownLeft", "browDownRight");
-  const eyeSquint = average("eyeSquintLeft", "eyeSquintRight");
-  const eyeWide = average("eyeWideLeft", "eyeWideRight");
-  const mouthPress = average("mouthPressLeft", "mouthPressRight");
-  const browInnerUp = scores.browInnerUp || 0;
-  const jawOpen = scores.jawOpen || 0;
-
-  const expressions = [];
-  if (smile > 0.53) expressions.push("Posible expresión de alegría");
-  if (browDown > 0.43 && (frown > 0.22 || eyeSquint > 0.34 || mouthPress > 0.38)) {
-    expressions.push("Posible expresión de enojo");
-  }
-  if (frown > 0.31 && browInnerUp > 0.30 && smile < 0.45) {
-    expressions.push("Posible expresión de tristeza");
-  }
-  if (jawOpen > 0.50 && eyeWide > 0.34 && browInnerUp > 0.28) {
-    expressions.push("Posible expresión de sorpresa");
-  }
-  if (!expressions.length) expressions.push("Sin expresión destacada");
-
-  const cues = [];
-  if (smile > 0.25) cues.push("Sonrisa " + Math.round(smile * 100) + "%");
-  if (browDown > 0.25) cues.push("Cejas fruncidas " + Math.round(browDown * 100) + "%");
-  if (frown > 0.22) cues.push("Comisuras hacia abajo " + Math.round(frown * 100) + "%");
-  if (jawOpen > 0.30) cues.push("Apertura de boca " + Math.round(jawOpen * 100) + "%");
-  if (eyeWide > 0.28) cues.push("Ojos abiertos " + Math.round(eyeWide * 100) + "%");
-  return { label: expressions.join(" · "), cues };
-}
-
 function showFace(result) {
   if (!result.faceLandmarks?.length) {
     faceValue.textContent = "Rostro no detectado";
     faceDetail.textContent = "Coloca tu rostro dentro del área de la cámara.";
     faceActionValue.textContent = "Sin actividad";
-    faceActionDetail.textContent = "Se detectarán guiños y parpadeos.";
+    faceActionDetail.textContent = "Se detectarán movimientos de ojos y boca.";
     headValue.textContent = "Sin datos";
     headDetail.textContent = "Se necesita detectar un rostro.";
     headModel.style.transform = "rotateX(0deg) rotateY(0deg) rotateZ(0deg)";
@@ -375,22 +347,17 @@ function showFace(result) {
   }
   const categories = result.faceBlendshapes?.[0]?.categories || [];
   const scores = Object.fromEntries(categories.map(item => [item.categoryName, item.score]));
-  const smile = ((scores.mouthSmileLeft || 0) + (scores.mouthSmileRight || 0)) / 2;
   const mouthOpen = scores.jawOpen || 0;
   const blinkLeft = scores.eyeBlinkLeft || 0;
   const blinkRight = scores.eyeBlinkRight || 0;
-  const expression = classifyFacialExpressions(scores);
-  faceValue.textContent = expression.label;
-  faceDetail.textContent = expression.cues.length
-    ? expression.cues.join(" · ") + " · Indicadores visuales aproximados"
-    : "No se observa un movimiento facial marcado en este momento.";
+  faceValue.textContent = "Rostro detectado";
+  faceDetail.textContent = "Malla facial activa · " + result.faceLandmarks[0].length + " puntos detectados.";
 
-  const tongueOut = scores.tongueOut ?? scores.tongue_out ?? 0;
+
   const mouthPucker = scores.mouthPucker || 0;
   const mouthFunnel = scores.mouthFunnel || 0;
   const cheekPuff = scores.cheekPuff || 0;
   const actions = [];
-  if (tongueOut > 0.42) actions.push("Lengua afuera");
   if (blinkLeft > 0.62 && blinkRight < 0.38) actions.push("Guiño del ojo izquierdo");
   else if (blinkRight > 0.62 && blinkLeft < 0.38) actions.push("Guiño del ojo derecho");
   else if (blinkLeft > 0.62 && blinkRight > 0.62) actions.push("Parpadeo");
@@ -399,7 +366,7 @@ function showFace(result) {
   if (mouthOpen > 0.55) actions.push("Boca abierta");
   faceActionValue.textContent = actions.length ? actions.join(" · ") : "Sin acción destacada";
   faceActionDetail.textContent =
-    "Lengua " + Math.round(tongueOut * 100) + "% · Ojo izq. " +
+    "Ojo izq. " +
     Math.round(blinkLeft * 100) + "% · Ojo der. " + Math.round(blinkRight * 100) +
     "% · Boca " + Math.round(mouthOpen * 100) + "% · Mejillas " +
     Math.round(cheekPuff * 100) + "%";
@@ -562,11 +529,11 @@ function stopCamera() {
   gestureValue.textContent = "Esperando...";
   handDetail.textContent = "La IA identificará dedos y gestos.";
   faceValue.textContent = "Esperando...";
-  faceDetail.textContent = "La IA analizará los rasgos visibles.";
+  faceDetail.textContent = "La IA detectará los puntos del rostro.";
   headValue.textContent = "Esperando...";
   headDetail.textContent = "Se estimará la orientación 3D.";
   faceActionValue.textContent = "Esperando...";
-  faceActionDetail.textContent = "Se analizarán parpadeos y guiños.";
+  faceActionDetail.textContent = "Se analizarán movimientos de ojos y boca.";
   headModel.style.transform = "rotateX(0deg) rotateY(0deg) rotateZ(0deg)";
   setMessage("Escáner detenido. La cámara está apagada.");
 }
