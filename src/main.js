@@ -16,8 +16,6 @@ const gestureValue = $("#gestureValue");
 const handDetail = $("#handDetail");
 const customGestureInput = $("#customGestureInput");
 const customGestureButton = $("#customGestureButton");
-const featureInputs = [...document.querySelectorAll("[data-feature]")];
-const featureCards = [...document.querySelectorAll("[data-feature-card]")];
 const gameMove = $("#gameMove");
 const gameConfidence = $("#gameConfidence");
 const gameReason = $("#gameReason");
@@ -30,73 +28,8 @@ const saveTestButton = $("#saveTestButton");
 const testRows = $("#testRows");
 const testSummary = $("#testSummary");
 
-const selectionSummary = $("#selectionSummary");
-const selectedFeatures = new Set(featureInputs.filter(input => input.checked).map(input => input.dataset.feature));
-
-const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
-const MODELS = {
-  gesture: "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
-};
-
-let stream = null;
-let gestureRecognizer = null;
-let animationId = null;
-let isRunning = false;
-let lastVideoTime = -1;
-let latestHandResult = { gestures: [], handednesses: [], landmarks: [] };
-const HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-const previousHandCenters = new Map();
-const moves = ["Piedra", "Papel", "Tijera"];
-const counters = { Piedra: "Papel", Papel: "Tijera", Tijera: "Piedra" };
-const gameHistory = [];
-const testCases = [];
-let currentModelMove = null;
-let currentModelConfidence = 0;
-let stableMove = null;
-let stableMoveSince = 0;
-let roundPlayed = false;
-let opponentMove = null;
-let lastRoundMove = null;
-let lastRoundConfidence = 0;
-let roundNumber = 0;
-let lastSavedRound = 0;
-
-
-const gestureNames = {
-  Closed_Fist: "Puño cerrado",
-  Open_Palm: "Mano abierta",
-  Pointing_Up: "Índice levantado",
-  Thumb_Down: "Pulgar abajo",
-  Thumb_Up: "Pulgar arriba",
-  Victory: "Señal de victoria",
-  ILoveYou: "Señal te quiero"
-};
-
-function isFeatureSelected(name) { return selectedFeatures.has(name); }
-
-function updateFeatureSelection() {
-  selectedFeatures.clear();
-  featureInputs.forEach(input => {
-    if (input.checked) selectedFeatures.add(input.dataset.feature);
-  });
-  featureCards.forEach(card => {
-    card.hidden = !isFeatureSelected(card.dataset.featureCard);
-  });
-  selectionSummary.textContent = selectedFeatures.size + (selectedFeatures.size === 1 ? " función seleccionada" : " funciones seleccionadas");
-  if (!selectedFeatures.size) setMessage("Selecciona al menos una función para iniciar el escáner.", true);
-  else if (!isRunning) setMessage("Configuración lista. Puedes activar una o varias funciones.");
-}
-
-featureInputs.forEach(input => input.addEventListener("change", updateFeatureSelection));
-$("#selectAllFeatures").addEventListener("click", () => {
-  featureInputs.forEach(input => { input.checked = true; });
-  updateFeatureSelection();
-});
-$("#clearFeatures").addEventListener("click", () => {
-  featureInputs.forEach(input => { input.checked = false; });
-  updateFeatureSelection();
-});
-updateFeatureSelection();
+const selectedFeatures = new Set(["hands"]);
+function isFeatureSelected(name) { return name === "hands"; }
 
 function setMessage(text, isError = false) {
   message.textContent = text;
