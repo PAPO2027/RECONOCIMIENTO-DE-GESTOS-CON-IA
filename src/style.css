@@ -149,3 +149,5 @@ footer b{color:var(--cyan)}
 .model-source-section>p:not(.section-index){font-size:11px;line-height:1.8;color:#91a5bc;max-width:950px}
 .source-links a{color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:650px){.game-section,.testing-section{padding:15px}.game-heading,.game-footer{flex-direction:column;align-items:stretch}.game-grid{grid-template-columns:1fr}.game-footer .button{width:100%}.test-controls{align-items:stretch;flex-direction:column}.test-controls select,.test-controls .button{width:100%}}
+
+.game-action-row{display:flex;align-items:center;gap:15px;margin:16px 0 10px;padding:14px;background:rgba(67,232,255,.07);border:1px solid rgba(67,232,255,.3);border-radius:6px}.game-action-row .button{min-width:180px;font-size:12px;padding:16px 20px}.game-action-row span{font-size:11px;line-height:1.6;color:#b8c8d9}.game-status-card strong{overflow-wrap:anywhere}.game-status-card:nth-child(2) strong{color:#70e7c0}@media(max-width:650px){.game-action-row{align-items:stretch;flex-direction:column}.game-action-row .button{width:100%}}
