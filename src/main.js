@@ -117,60 +117,65 @@ function setMessage(text, isError = false) {
 }
 
 async function loadModels() {
-  setMessage("Preparando modelos de manos y rostro...");
-  appStatus.textContent = "CARGANDO MODELOS";
+  setMessage("Preparando el reconocimiento de manos...");
+  appStatus.textContent = "CARGANDO MODELO DE MANOS";
   const vision = await FilesetResolver.forVisionTasks(WASM_URL);
 
-  async function createAll(delegate) {
-    const gesture = await GestureRecognizer.createFromOptions(vision, {
-      baseOptions: { modelAssetPath: MODELS.gesture, delegate },
+  // El juego depende únicamente del modelo de manos. Si el modelo facial falla,
+  // la cámara y el juego siguen funcionando.
+  try {
+    gestureRecognizer = await GestureRecognizer.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: MODELS.gesture, delegate: "GPU" },
       runningMode: "VIDEO",
       numHands: 2,
       minHandDetectionConfidence: 0.45,
       minHandPresenceConfidence: 0.45,
       minTrackingConfidence: 0.45
     });
-    const face = await FaceLandmarker.createFromOptions(vision, {
-      baseOptions: { modelAssetPath: MODELS.face, delegate },
+  } catch (gpuError) {
+    console.warn("GPU no disponible para manos; intentando CPU.", gpuError);
+    gestureRecognizer = await GestureRecognizer.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: MODELS.gesture, delegate: "CPU" },
+      runningMode: "VIDEO",
+      numHands: 2,
+      minHandDetectionConfidence: 0.45,
+      minHandPresenceConfidence: 0.45,
+      minTrackingConfidence: 0.45
+    });
+  }
+
+  try {
+    faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: MODELS.face, delegate: "CPU" },
       runningMode: "VIDEO",
       numFaces: 1,
       outputFaceBlendshapes: true,
       outputFacialTransformationMatrixes: true
     });
-    return { gesture, face };
-  }
-
-  try {
-    const models = await createAll("GPU");
-    gestureRecognizer = models.gesture;
-    faceLandmarker = models.face;
-    console.info("Modelos MediaPipe cargados con GPU.");
-  } catch (gpuError) {
-    console.warn("GPU no disponible; intentando CPU.", gpuError);
-    const models = await createAll("CPU");
-    gestureRecognizer = models.gesture;
-    faceLandmarker = models.face;
-    console.info("Modelos MediaPipe cargados con CPU.");
+    console.info("Modelo facial cargado.");
+  } catch (faceError) {
+    console.warn("El modelo facial no está disponible; el juego de manos seguirá activo.", faceError);
+    faceLandmarker = null;
   }
 }
-
 async function startCamera() {
   if (!navigator.mediaDevices?.getUserMedia) {
-    setMessage("Abre esta página con HTTPS y permite el acceso a la cámara.", true);
+    setMessage("La cámara necesita HTTPS y un navegador compatible. Abre la página en Chrome y revisa los permisos.", true);
     return;
   }
   startButton.disabled = true;
   try {
-    if (!gestureRecognizer || !faceLandmarker) await loadModels();
+    // Pedir permiso y activar la cámara antes de descargar los modelos.
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } }
+      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }
     });
     video.srcObject = stream;
     await video.play();
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    cameraStage.style.aspectRatio = video.videoWidth + " / " + video.videoHeight;
+    if (!gestureRecognizer) await loadModels();
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    cameraStage.style.aspectRatio = canvas.width + " / " + canvas.height;
     isRunning = true;
     lastVideoTime = -1;
     lastFaceDetectionTime = 0;
@@ -183,26 +188,29 @@ async function startCamera() {
     stopButton.disabled = false;
     cameraStatus.innerHTML = "<span></span> CÁMARA ACTIVA";
     cameraStatus.classList.add("active");
-    appStatus.textContent = "SISTEMA ANALIZANDO";
-    setMessage("Escáner activo. Muestra tus manos y rostro.");
+    appStatus.textContent = "JUEGO LISTO";
+    setMessage("Cámara activa. Muestra una seña y pulsa JUGAR RONDA.");
+    resetGameRound();
     renderLoop();
   } catch (error) {
     console.error(error);
     const reason = error.name === "NotAllowedError"
-      ? "No diste permiso para usar la cámara. Autoriza el acceso en el navegador."
+      ? "Permiso de cámara bloqueado. Pulsa el candado junto a la dirección web, permite Cámara y vuelve a intentar."
       : error.name === "NotFoundError"
         ? "No se encontró una cámara conectada."
         : error.name === "NotReadableError"
-          ? "La cámara está ocupada por otra aplicación."
-          : "No se pudo iniciar el escáner. Revisa la conexión y los modelos.";
+          ? "La cámara está ocupada por otra aplicación. Cierra otras apps que la usen."
+          : error.name === "OverconstrainedError"
+            ? "La cámara no acepta la configuración solicitada. Intenta de nuevo."
+            : "No se pudo iniciar la cámara o cargar el modelo. Revisa tu conexión e inténtalo otra vez.";
     setMessage(reason, true);
-    appStatus.textContent = "ERROR DE CONEXIÓN";
+    appStatus.textContent = "ERROR DE CÁMARA";
     startButton.disabled = false;
     if (stream) stream.getTracks().forEach(track => track.stop());
     stream = null;
+    video.srcObject = null;
   }
 }
-
 function renderLoop() {
   if (!isRunning) return;
   if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
@@ -215,8 +223,8 @@ function renderLoop() {
     } else {
       latestHandResult = { gestures: [], handednesses: [], landmarks: [] };
     }
-    const needsFace = isFeatureSelected("face") || isFeatureSelected("head") ||
-      isFeatureSelected("faceActions");
+    const needsFace = !!faceLandmarker && (isFeatureSelected("face") || isFeatureSelected("head") ||
+      isFeatureSelected("faceActions"));
     if (needsFace && timestamp - lastFaceDetectionTime >= FACE_INTERVAL_MS) {
       latestFaceResult = faceLandmarker.detectForVideo(video, timestamp);
       lastFaceDetectionTime = timestamp;
@@ -302,30 +310,27 @@ function chooseOpponentMove() {
 
 function processGameGesture(move, confidence) {
   if (!gameMove) return;
+  const playButton = $("#gamePlayButton");
   if (!move) {
-    stableMove = null;
-    stableMoveSince = 0;
+    currentModelMove = null;
     if (!roundPlayed) {
       gameMove.textContent = "Muestra piedra, papel o tijera";
       gameConfidence.textContent = "Esperando un gesto reconocido por el modelo";
-      gameReason.textContent = "El juego solo acepta puño cerrado, palma abierta o señal de victoria.";
+      gameReason.textContent = "Cierra el puño para Piedra, abre la palma para Papel o muestra dos dedos para Tijera.";
+      if (playButton) playButton.disabled = true;
     }
     return;
   }
-  if (move !== stableMove) {
-    stableMove = move;
-    stableMoveSince = performance.now();
+  currentModelMove = move;
+  currentModelConfidence = confidence;
+  if (!roundPlayed) {
     gameMove.textContent = move;
     gameConfidence.textContent = "Confianza del modelo: " + Math.round(confidence * 100) + "%";
-    gameReason.textContent = "MediaPipe clasificó la mano como " + ({Piedra:"puño cerrado", Papel:"palma abierta", Tijera:"señal de victoria"}[move]) +
-      ". La regla del juego relaciona ese gesto con " + move.toLowerCase() + ".";
-    return;
-  }
-  if (!roundPlayed && performance.now() - stableMoveSince >= 650) {
-    playRound(move, confidence);
+    gameReason.textContent = "MediaPipe reconoce " + ({Piedra:"un puño cerrado", Papel:"una palma abierta", Tijera:"dos dedos en V"}[move]) +
+      ". Cuando estés listo, pulsa JUGAR RONDA.";
+    if (playButton) playButton.disabled = false;
   }
 }
-
 function playRound(playerMove, confidence) {
   if (roundPlayed) return;
   roundPlayed = true;
@@ -339,7 +344,9 @@ function playRound(playerMove, confidence) {
   const outcome = playerMove === opponentMove ? "Empate" :
     counters[opponentMove] === playerMove ? "Ganaste" : "La IA ganó";
   gameResult.textContent = outcome.toUpperCase();
-  gameOpponent.textContent = "La IA eligió: " + opponentMove;
+  $("#gamePlayButton").disabled = true;
+  $("#gamePlayButton").textContent = "RONDA JUGADA";
+  gameOpponent.textContent = "La IA eligió: " + opponentMove + " " + ({Piedra:"✊",Papel:"✋",Tijera:"✌️"}[opponentMove]);
   gameSuggestion.textContent = gameHistory.length < 2
     ? "Sugerencia: observa cómo responde el oponente y decide tu próxima jugada."
     : "Sugerencia: la IA detectó que repites " + mostFrequentMove() +
@@ -367,7 +374,9 @@ function resetGameRound() {
     : "No hay sugerencia porque la cámara está apagada.";
   gameMove.textContent = isRunning ? "Esperando gesto..." : "Cámara apagada";
   gameConfidence.textContent = isRunning ? "Sin porcentaje hasta reconocer una seña" : "Sin cámara no hay porcentaje ni sugerencia.";
-  gameReason.textContent = isRunning ? "El sistema explica la categoría que reconoce y su confianza." : "Activa la cámara para iniciar una ronda.";
+  gameReason.textContent = isRunning ? "Muestra un gesto claro y pulsa JUGAR RONDA para revelar la elección de la IA." : "Activa la cámara para iniciar una ronda.";
+  const playButton = $("#gamePlayButton");
+  if (playButton) { playButton.disabled = !isRunning || !currentModelMove; playButton.textContent = "JUGAR RONDA"; }
 }
 
 function saveTestCase() {
@@ -699,6 +708,10 @@ function stopCamera() {
   gestureValue.textContent = "Esperando...";
   handDetail.textContent = "La IA identificará dedos y gestos.";
   gameMove.textContent = "Cámara apagada";
+  currentModelMove = null;
+  currentModelConfidence = 0;
+  $("#gamePlayButton").disabled = true;
+  $("#gamePlayButton").textContent = "JUGAR RONDA";
   gameConfidence.textContent = "Sin cámara no hay porcentaje ni sugerencia.";
   gameReason.textContent = "Activa la cámara para iniciar una ronda.";
   gameSuggestion.textContent = "No se muestra ninguna sugerencia porque no hay entrada visual.";
@@ -717,6 +730,13 @@ function stopCamera() {
 
 startButton.addEventListener("click", startCamera);
 gameNextButton?.addEventListener("click", resetGameRound);
+$("#gamePlayButton")?.addEventListener("click", () => {
+  if (!isRunning || roundPlayed || !currentModelMove) {
+    setMessage("Primero activa la cámara y espera a que se reconozca Piedra, Papel o Tijera.", true);
+    return;
+  }
+  playRound(currentModelMove, currentModelConfidence);
+});
 saveTestButton?.addEventListener("click", saveTestCase);
 
 stopButton.addEventListener("click", stopCamera);
