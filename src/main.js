@@ -69,7 +69,7 @@ function renderSavedTests() {
   testCases.forEach(row => {
     const tr = document.createElement("tr");
     [row.number, row.expected, row.detected,
-      row.confidence == null ? "No aplica (reglas)" : row.confidence + "%",
+      row.confidence == null ? "Sin puntuación" : row.confidence + "%",
       row.baseline, row.modelCorrect ? "Sí" : "No",
       row.baselineCorrect ? "Sí" : "No"].forEach(value => {
       const td = document.createElement("td");
@@ -219,15 +219,16 @@ function renderLoop() {
 function showHands(result) {
   const firstGesture = result.gestures?.[0]?.[0];
   const firstHand = result.landmarks?.[0];
-  const modelMove = firstGesture && firstGesture.score >= 0.35
+  // El juego utiliza siempre la predicción y la puntuación reales de MediaPipe.
+  // No sustituimos una predicción débil por reglas, para no mostrar confianza inventada.
+  const modelScore = typeof firstGesture?.score === "number" ? firstGesture.score : 0;
+  const modelMove = firstGesture && modelScore >= 0.35
     ? gestureToMove(firstGesture.categoryName)
     : null;
-  const raisedForGame = firstHand ? identifyRaisedFingers(firstHand) : [];
-  const ruleMove = modelMove ? null : inferRPSFromFingers(raisedForGame);
-  const move = modelMove || ruleMove;
-  currentRecognitionMethod = modelMove ? "modelo MediaPipe" : ruleMove ? "lectura de dedos" : "modelo";
+  const move = modelMove;
+  currentRecognitionMethod = "modelo MediaPipe";
   currentModelMove = move;
-  currentModelConfidence = modelMove ? firstGesture.score : 0;
+  currentModelConfidence = modelScore;
   processGameGesture(move, currentModelConfidence);
 
   const gestures = result.gestures || [];
@@ -265,11 +266,11 @@ function showHands(result) {
     if (!label || top.score < 0.35) return null;
     const side = result.handednesses?.[index]?.[0]?.displayName;
     const sideLabel = side === "Left" ? "izquierda" : side === "Right" ? "derecha" : "mano";
-    return sideLabel + " " + Math.round(top.score * 100) + "%";
+    return sideLabel + " " + Math.round(top.score * 100) + "% (" + (gestureNames[top.categoryName] || top.categoryName) + ")";
   }).filter(Boolean);
 
   handDetail.textContent = hands.length + " mano(s) · " +
-    (signalConfidences.length ? "Confianza del modelo: " + signalConfidences.join(" / ") : "Señas de juego: lectura de dedos disponible") +
+    (signalConfidences.length ? "Puntuación de confianza MediaPipe: " + signalConfidences.join(" / ") : "MediaPipe no entregó una puntuación de gesto en este cuadro") +
     " · " + getHandMovement(hands, result.handednesses || []);
 }
 
@@ -320,8 +321,10 @@ function processGameGesture(move, confidence) {
     currentModelMove = null;
     if (!roundPlayed) {
       gameMove.textContent = "Muestra piedra, papel o tijera";
-      gameConfidence.textContent = "Esperando un gesto reconocido por el modelo";
-      gameReason.textContent = "Cierra el puño para Piedra, abre la palma para Papel o muestra dos dedos para Tijera.";
+      gameConfidence.textContent = confidence > 0
+        ? "Puntuación de confianza MediaPipe: " + Math.round(confidence * 100) + "%. No alcanza el mínimo para aceptar el gesto."
+        : "MediaPipe todavía no entrega una puntuación: centra tu mano frente a la cámara.";
+      gameReason.textContent = "El juego solo acepta una predicción de MediaPipe de al menos 35%. Intenta mostrar claramente piedra, papel o tijera.";
       if (playButton) playButton.disabled = true;
     }
     return;
@@ -330,9 +333,7 @@ function processGameGesture(move, confidence) {
   currentModelConfidence = confidence;
   if (!roundPlayed) {
     gameMove.textContent = move;
-    gameConfidence.textContent = currentRecognitionMethod === "lectura de dedos"
-      ? "Clasificación por reglas de posición de dedos; no es una confianza del modelo."
-      : "Confianza del modelo MediaPipe: " + Math.round(confidence * 100) + "%";
+    gameConfidence.textContent = "Puntuación de confianza MediaPipe: " + Math.round(confidence * 100) + "%";
     gameReason.textContent = "MediaPipe reconoce " + ({Piedra:"un puño cerrado", Papel:"una palma abierta", Tijera:"dos dedos en V"}[move]) +
       ". Cuando estés listo, pulsa JUGAR RONDA.";
     if (playButton) playButton.disabled = false;
