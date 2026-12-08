@@ -1,45 +1,76 @@
 # Reconocimiento de Gestos con IA
 
-Aplicación web experimental que utiliza la cámara del dispositivo y MediaPipe Tasks Vision para reconocer gestos comunes de las manos, analizar puntos faciales y jugar piedra, papel o tijera.
+Aplicación web experimental para jugar piedra, papel o tijera usando la cámara y el reconocimiento de gestos de las manos con MediaPipe Tasks Vision.
 
-## Funciones de esta primera versión
+## Funciones
 
-- Reconocimiento de gestos comunes de manos.
-- Detección de puntos de referencia del rostro.
-- Estimación visual sencilla de sonrisa o apertura de boca.
-- Estimación aproximada de la orientación de la cabeza.
-- Juego de piedra, papel o tijera que registra las jugadas y adapta la respuesta del oponente según el historial.
-- Explicación del gesto reconocido, porcentaje de confianza, límites del modelo y sugerencia para la siguiente jugada.
-- Registro de hasta 10 pruebas y comparación con una línea base fija (siempre «Papel»).
-- Interfaz adaptable a computadoras y celulares.
+- Reconocimiento en tiempo real de manos con MediaPipe Gesture Recognizer.
+- Asociación de tres gestos con el juego: puño cerrado = Piedra, palma abierta = Papel y señal de victoria = Tijera.
+- Lectura geométrica de los dedos como método de respaldo. Esta lectura es una regla programada, no una predicción adicional del modelo.
+- Visualización del gesto reconocido y de la puntuación que devuelve MediaPipe cuando la clasificación proviene directamente del modelo.
+- El método de respaldo no presenta un porcentaje de confianza artificial.
+- Juego contra un oponente que consulta el historial de jugadas del usuario y responde a la jugada más frecuente.
+- Registro de hasta 10 pruebas con comparación contra una línea base fija que siempre responde «Papel».
+- Conservación local de las pruebas y del historial de jugadas mediante el almacenamiento del navegador (localStorage).
+- Avisos sobre las limitaciones del reconocimiento y sobre la decisión final del usuario.
 
-> Las expresiones mostradas son estimaciones de movimientos faciales visibles. No identifican emociones reales, pensamientos ni estados mentales.
+## Cómo se reconoce una jugada
+
+El modelo integrado de MediaPipe reconoce categorías comunes como `Closed_Fist`, `Open_Palm` y `Victory`. La aplicación las relaciona con Piedra, Papel y Tijera. Si el clasificador no devuelve una de esas categorías, la aplicación puede revisar la posición de los dedos detectados para intentar clasificar la seña mediante reglas geométricas.
+
+La puntuación de MediaPipe se muestra como confianza del modelo solo cuando la jugada procede de su clasificador. Cuando se utiliza la lectura geométrica, la interfaz indica que se trata de una clasificación por reglas y no inventa un porcentaje.
+
+## Evaluación con 10 casos
+
+1. Activa la cámara y espera a que la aplicación reconozca una de las tres señas.
+2. Pulsa «Jugar ronda».
+3. En «Gesto real que hiciste», selecciona la seña que realmente mostraste.
+4. Pulsa «Guardar caso actual».
+5. Repite el procedimiento con 10 pruebas reales.
+
+La tabla compara la predicción de la aplicación con la seña real y con una línea base que siempre responde «Papel». No se deben completar pruebas con resultados inventados. Los casos se guardan en el navegador utilizado; si se cambia de navegador o se borran sus datos, no estarán disponibles allí.
+
+## Origen del modelo y referencias
+
+La aplicación utiliza MediaPipe Gesture Recognizer, publicado por Google. La documentación describe una arquitectura que combina detección de manos, 21 puntos de referencia por mano y clasificación de gestos.
+
+Google indica que el modelo de puntos de referencia de la mano fue entrenado con aproximadamente 30 000 imágenes reales y modelos sintéticos renderizados sobre distintos fondos. Esto describe el modelo de puntos de referencia, no debe confundirse con afirmar que ese es el conjunto de entrenamiento exacto del clasificador de gestos.
+
+- [Documentación oficial de Gesture Recognizer](https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer)
+- [Ficha técnica del modelo de clasificación de gestos](https://storage.googleapis.com/mediapipe-assets/gesture_recognizer/model_card_hand_gesture_classification_with_faireness_2022.pdf)
+- [Tutorial oficial para personalizar un clasificador de piedra, papel o tijera](https://developers.google.com/edge/mediapipe/solutions/customization/gesture_recognizer)
+
+## Limitaciones
+
+El reconocimiento puede fallar si la mano está parcialmente fuera del encuadre, si los dedos se ocultan entre sí, si hay poca iluminación, movimiento rápido o una posición difícil de interpretar. La lectura geométrica de respaldo también puede equivocarse según el ángulo y la orientación de la mano. Por eso, los resultados deben evaluarse con pruebas reales y no deben presentarse como infalibles.
+
+El oponente utiliza reglas y el historial de jugadas; no es un segundo modelo de aprendizaje automático.
 
 ## Tecnologías
 
 - HTML, CSS y JavaScript.
 - Vite.
-- MediaPipe Tasks Vision (Gesture Recognizer y Face Landmarker).
+- MediaPipe Tasks Vision.
 
 ## Ejecutar en local
 
-Necesitas tener Node.js y npm instalados.
+Necesitas Node.js y npm.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Abre en el navegador la dirección local que muestra Vite.
+Para generar la versión de producción:
+
+```bash
+npm run build
+```
+
+Vite genera los archivos de producción en `dist`.
 
 ## Cámara y privacidad
 
-El navegador solicitará permiso para acceder a la cámara. La aplicación procesa los fotogramas en el dispositivo y no contiene funciones para grabar, guardar o enviar el video. Para usar la cámara desde un sitio publicado, se necesita HTTPS.
+El navegador solicitará permiso para acceder a la cámara. La aplicación procesa los fotogramas en el dispositivo y no contiene funciones para grabar o guardar el video. El historial y las pruebas se almacenan localmente en el navegador mediante `localStorage`. Para acceder a la cámara desde una página publicada se necesita HTTPS.
 
-## Publicación
-
-El proyecto está preparado para desplegarse en Vercel. Conecta este repositorio y utiliza el comando de compilación `npm run build`; el directorio de salida de Vite es `dist`.
-
-## Modelos
-
-Los modelos de MediaPipe se cargan desde los recursos públicos de Google cuando se inicia la aplicación, por lo que se requiere conexión a internet durante la primera carga.
+Los modelos se descargan desde recursos públicos de Google al iniciar el escáner, por lo que se necesita conexión a internet.
