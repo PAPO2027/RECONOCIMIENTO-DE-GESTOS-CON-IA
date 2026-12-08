@@ -246,8 +246,7 @@ function showHands(result) {
     const sideLabel = side === "Left" ? "Izquierda" : side === "Right" ? "Derecha" : "Mano";
     const modelGesture = gestures[index]?.[0];
     const gameMoveForHand = index === 0
-      ? (gestureToMove(modelGesture?.categoryName) ||
-         inferRPSFromFingers(raised))
+      ? gestureToMove(modelGesture?.categoryName)
       : null;
     const detectedSignal = gameMoveForHand ||
       (modelGesture && modelGesture.score >= 0.45 ? gestureNames[modelGesture.categoryName] : null);
