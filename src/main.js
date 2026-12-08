@@ -318,18 +318,25 @@ function processGameGesture(move, confidence) {
   const playButton = $("#gamePlayButton");
   if (!move) {
     currentModelMove = null;
+    if (playButton) playButton.disabled = true;
     if (!roundPlayed) {
       gameMove.textContent = "Muestra piedra, papel o tijera";
       gameConfidence.textContent = confidence > 0
         ? "Puntuación de confianza MediaPipe: " + Math.round(confidence * 100) + "%. No alcanza el mínimo para aceptar el gesto."
         : "MediaPipe todavía no entrega una puntuación: centra tu mano frente a la cámara.";
       gameReason.textContent = "El juego solo acepta una predicción de MediaPipe de al menos 35%. Intenta mostrar claramente piedra, papel o tijera.";
-      if (playButton) playButton.disabled = true;
     }
     return;
   }
   currentModelMove = move;
   currentModelConfidence = confidence;
+  if (roundPlayed) {
+    if (playButton) {
+      playButton.disabled = false;
+      playButton.textContent = "JUGAR OTRA RONDA";
+    }
+    return;
+  }
   if (!roundPlayed) {
     gameMove.textContent = move;
     gameConfidence.textContent = "Puntuación de confianza MediaPipe: " + Math.round(confidence * 100) + "%";
@@ -358,8 +365,8 @@ function playRound(playerMove, confidence) {
     roundOutcome.textContent = outcome.toUpperCase();
     roundOutcome.dataset.outcome = outcome === "Ganaste" ? "win" : outcome === "Perdiste" ? "lose" : "draw";
   }
-  $("#gamePlayButton").disabled = true;
-  $("#gamePlayButton").textContent = "RONDA JUGADA";
+  $("#gamePlayButton").disabled = false;
+  $("#gamePlayButton").textContent = "JUGAR OTRA RONDA";
   gameOpponent.textContent = "La IA eligió: " + opponentMove + " " + ({Piedra:"✊",Papel:"✋",Tijera:"✌️"}[opponentMove]);
   const aiSymbol = $("#aiChoiceSymbol");
   const aiChoice = $("#aiChoiceName");
@@ -617,10 +624,11 @@ lastSavedRound = 0;
 startButton.addEventListener("click", startCamera);
 gameNextButton?.addEventListener("click", resetGameRound);
 $("#gamePlayButton")?.addEventListener("click", () => {
-  if (!isRunning || roundPlayed || !currentModelMove) {
+  if (!isRunning || !currentModelMove) {
     setMessage("Primero activa la cámara y espera a que se reconozca Piedra, Papel o Tijera.", true);
     return;
   }
+  if (roundPlayed) resetGameRound();
   playRound(currentModelMove, currentModelConfidence);
 });
 saveTestButton?.addEventListener("click", saveTestCase);
