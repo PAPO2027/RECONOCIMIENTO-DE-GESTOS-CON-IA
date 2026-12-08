@@ -161,3 +161,15 @@ footer b{color:var(--cyan)}
 .camera-permission-notice>span{font-size:18px;color:#ffc66d}
 .camera-permission-notice strong{font:700 10px 'DM Mono',monospace;letter-spacing:.7px;color:#ffd18a;line-height:1.5}
 .camera-permission-notice small{font-size:10px;line-height:1.5;color:#d2b98f}
+
+
+/* Panel de decisión junto a la cámara y resultado visible de cada ronda. */
+.analysis-panel .ai-decision-screen{margin:0 0 5px;padding:18px 15px;min-height:190px;display:flex;flex-direction:column;justify-content:center}
+.analysis-panel .ai-screen-content{min-height:88px;gap:14px}
+.analysis-panel .ai-screen-content>span{font-size:48px}
+.analysis-panel .ai-screen-content strong{font-size:clamp(19px,2vw,28px)}
+.round-outcome{margin-top:13px;padding:13px 10px;text-align:center;border:1px solid rgba(129,147,173,.35);border-radius:6px;background:rgba(129,147,173,.08);font:800 16px 'DM Mono',monospace;letter-spacing:1.5px;color:#c5d7e8}
+.round-outcome[data-outcome="win"]{color:#70e7c0;border-color:rgba(112,231,192,.65);background:rgba(112,231,192,.12);box-shadow:0 0 20px rgba(112,231,192,.12)}
+.round-outcome[data-outcome="lose"]{color:#ff9aaa;border-color:rgba(255,116,138,.65);background:rgba(255,116,138,.1);box-shadow:0 0 20px rgba(255,116,138,.1)}
+.round-outcome[data-outcome="draw"]{color:#ffd18a;border-color:rgba(255,209,138,.65);background:rgba(255,209,138,.1)}
+@media(max-width:900px){.analysis-panel .ai-decision-screen{min-height:0}}
