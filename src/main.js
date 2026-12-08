@@ -38,11 +38,51 @@ let lastRoundMove = null;
 let lastRoundConfidence = 0;
 let lastSavedRound = 0;
 let opponentMove = null;
-let gameHistory = [];
-let testCases = [];
+let gameHistory = loadStoredArray("neurovision-game-history");
+let testCases = loadStoredArray("neurovision-test-cases");
 let stableMove = null;
 let stableMoveSince = 0;
 const previousHandCenters = new Map();
+
+function loadStoredArray(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistArray(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.warn("No se pudo guardar la información localmente.", error);
+    setMessage("El navegador no permitió guardar los datos. Puedes seguir usando la aplicación, pero no se conservarán al cerrar.", true);
+  }
+}
+
+function renderSavedTests() {
+  if (!testRows || !testSummary) return;
+  testRows.replaceChildren();
+  testCases.forEach(row => {
+    const tr = document.createElement("tr");
+    [row.number, row.expected, row.detected,
+      row.confidence == null ? "No aplica (reglas)" : row.confidence + "%",
+      row.baseline, row.modelCorrect ? "Sí" : "No",
+      row.baselineCorrect ? "Sí" : "No"].forEach(value => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+    testRows.appendChild(tr);
+  });
+  const modelErrors = testCases.filter(item => !item.modelCorrect).length;
+  const baselineErrors = testCases.filter(item => !item.baselineCorrect).length;
+  testSummary.textContent = testCases.length + "/10 casos guardados · Errores de la IA: " +
+    modelErrors + " · Errores de la línea base (siempre Papel): " + baselineErrors +
+    " · Los resultados se guardan en este navegador.";
+}
 
 
 const $ = (selector) => document.querySelector(selector);
@@ -186,9 +226,7 @@ function showHands(result) {
   const move = modelMove || ruleMove;
   currentRecognitionMethod = modelMove ? "modelo MediaPipe" : ruleMove ? "lectura de dedos" : "modelo";
   currentModelMove = move;
-  currentModelConfidence = modelMove
-    ? firstGesture.score
-    : ruleMove ? 0.70 : (firstGesture?.score || 0);
+  currentModelConfidence = modelMove ? firstGesture.score : 0;
   processGameGesture(move, currentModelConfidence);
 
   const gestures = result.gestures || [];
@@ -291,9 +329,9 @@ function processGameGesture(move, confidence) {
   currentModelConfidence = confidence;
   if (!roundPlayed) {
     gameMove.textContent = move;
-    gameConfidence.textContent = (currentRecognitionMethod === "lectura de dedos"
-      ? "Lectura por posición de dedos (estimación): "
-      : "Confianza del modelo: ") + Math.round(confidence * 100) + "%";
+    gameConfidence.textContent = currentRecognitionMethod === "lectura de dedos"
+      ? "Clasificación por reglas de posición de dedos; no es una confianza del modelo."
+      : "Confianza del modelo MediaPipe: " + Math.round(confidence * 100) + "%";
     gameReason.textContent = "MediaPipe reconoce " + ({Piedra:"un puño cerrado", Papel:"una palma abierta", Tijera:"dos dedos en V"}[move]) +
       ". Cuando estés listo, pulsa JUGAR RONDA.";
     if (playButton) playButton.disabled = false;
@@ -309,6 +347,7 @@ function playRound(playerMove, confidence) {
   currentModelConfidence = confidence;
   opponentMove = chooseOpponentMove();
   gameHistory.push(playerMove);
+  persistArray("neurovision-game-history", gameHistory);
   const outcome = playerMove === opponentMove ? "Empate" :
     counters[opponentMove] === playerMove ? "Ganaste" : "La IA ganó";
   gameResult.textContent = outcome.toUpperCase();
@@ -326,9 +365,9 @@ function playRound(playerMove, confidence) {
   gameReason.textContent = "Tu gesto fue " + playerMove.toLowerCase() +
     " y la IA eligió " + opponentMove.toLowerCase() +
     ". La IA usa el historial de tus jugadas para anticipar tu opción más frecuente.";
-  gameConfidence.textContent = (currentRecognitionMethod === "lectura de dedos"
-    ? "Lectura por posición de dedos (estimación): "
-    : "Confianza del modelo en tu gesto: ") + Math.round(confidence * 100) + "%";
+  gameConfidence.textContent = currentRecognitionMethod === "lectura de dedos"
+    ? "Clasificación por reglas de posición de dedos; no es una confianza del modelo."
+    : "Confianza del modelo MediaPipe en tu gesto: " + Math.round(confidence * 100) + "%";
 }
 
 function mostFrequentMove() {
@@ -374,25 +413,24 @@ function saveTestCase() {
     number: testCases.length + 1,
     expected,
     detected: lastRoundMove,
+    recognitionMethod: currentRecognitionMethod,
     baseline,
     modelCorrect: lastRoundMove === expected,
     baselineCorrect: baseline === expected,
-    confidence: Math.round(lastRoundConfidence * 100)
+    confidence: currentRecognitionMethod === "modelo MediaPipe"
+      ? Math.round(lastRoundConfidence * 100)
+      : null,
+    recordedAt: new Date().toISOString()
   };
   testCases.push(row);
+  persistArray("neurovision-test-cases", testCases);
   lastSavedRound = roundNumber;
-  const tr = document.createElement("tr");
-  [row.number, row.expected, row.detected, row.confidence + "%", row.baseline,
-    row.modelCorrect ? "Sí" : "No", row.baselineCorrect ? "Sí" : "No"].forEach(value => {
-    const td = document.createElement("td");
-    td.textContent = value;
-    tr.appendChild(td);
-  });
-  testRows.appendChild(tr);
-  const modelErrors = testCases.filter(item => !item.modelCorrect).length;
-  const baselineErrors = testCases.filter(item => !item.baselineCorrect).length;
-  testSummary.textContent = testCases.length + "/10 casos · Errores de la IA: " +
-    modelErrors + " · Errores de la línea base (siempre Papel): " + baselineErrors;
+  renderSavedTests();
+  testSummary.textContent = testCases.length + "/10 casos guardados · Errores de la IA: " +
+    testCases.filter(item => !item.modelCorrect).length +
+    " · Errores de la línea base (siempre Papel): " +
+    testCases.filter(item => !item.baselineCorrect).length +
+    " · Los resultados se guardan en este navegador.";
 }
 
 function angleAtJoint(a, joint, c) {
@@ -560,6 +598,9 @@ function stopCamera() {
   resetGameRound();
   setMessage("Escáner detenido. La cámara está apagada.");
 }
+
+renderSavedTests();
+lastSavedRound = 0;
 
 startButton.addEventListener("click", startCamera);
 gameNextButton?.addEventListener("click", resetGameRound);
