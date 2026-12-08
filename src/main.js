@@ -69,6 +69,10 @@ let stableMove = null;
 let stableMoveSince = 0;
 let roundPlayed = false;
 let opponentMove = null;
+let lastRoundMove = null;
+let lastRoundConfidence = 0;
+let roundNumber = 0;
+let lastSavedRound = 0;
 
 
 const gestureNames = {
@@ -228,7 +232,7 @@ function renderLoop() {
 
 function showHands(result) {
   const firstGesture = result.gestures?.[0]?.[0];
-  const move = firstGesture ? gestureToMove(firstGesture.categoryName) : null;
+  const move = firstGesture && firstGesture.score >= 0.60 ? gestureToMove(firstGesture.categoryName) : null;
   currentModelMove = move;
   currentModelConfidence = firstGesture?.score || 0;
   processGameGesture(move, currentModelConfidence);
@@ -318,12 +322,15 @@ function processGameGesture(move, confidence) {
 function playRound(playerMove, confidence) {
   if (roundPlayed) return;
   roundPlayed = true;
+  roundNumber++;
+  lastRoundMove = playerMove;
+  lastRoundConfidence = confidence;
   currentModelMove = playerMove;
   currentModelConfidence = confidence;
   opponentMove = chooseOpponentMove();
   gameHistory.push(playerMove);
   const outcome = playerMove === opponentMove ? "Empate" :
-    counters[playerMove] === opponentMove ? "Ganaste" : "La IA ganó";
+    counters[opponentMove] === playerMove ? "Ganaste" : "La IA ganó";
   gameResult.textContent = playerMove === opponentMove ? "EMPATE" : outcome.toUpperCase();
   gameOpponent.textContent = "La IA eligió: " + opponentMove;
   gameSuggestion.textContent = gameHistory.length < 2
@@ -346,17 +353,23 @@ function resetGameRound() {
   roundPlayed = false;
   stableMove = null;
   stableMoveSince = 0;
-  gameResult.textContent = "Esperando siguiente ronda";
-  gameOpponent.textContent = "La IA aún no ha elegido";
-  gameSuggestion.textContent = "Muestra un gesto estable frente a la cámara. La sugerencia aparecerá después de una ronda.";
-  gameMove.textContent = "Esperando gesto...";
-  gameConfidence.textContent = "Sin porcentaje hasta reconocer una seña";
-  gameReason.textContent = "El sistema explica la categoría que reconoce y su confianza.";
+  gameResult.textContent = isRunning ? "Esperando siguiente ronda" : "Partida detenida";
+  gameOpponent.textContent = isRunning ? "La IA aún no ha elegido" : "Oponente en espera";
+  gameSuggestion.textContent = isRunning
+    ? "Muestra un gesto estable frente a la cámara. La sugerencia aparecerá después de una ronda."
+    : "No hay sugerencia porque la cámara está apagada.";
+  gameMove.textContent = isRunning ? "Esperando gesto..." : "Cámara apagada";
+  gameConfidence.textContent = isRunning ? "Sin porcentaje hasta reconocer una seña" : "Sin cámara no hay porcentaje ni sugerencia.";
+  gameReason.textContent = isRunning ? "El sistema explica la categoría que reconoce y su confianza." : "Activa la cámara para iniciar una ronda.";
 }
 
 function saveTestCase() {
-  if (!currentModelMove || !roundPlayed) {
+  if (!lastRoundMove || !roundPlayed) {
     testSummary.textContent = "Primero completa una ronda reconocida por la cámara.";
+    return;
+  }
+  if (lastSavedRound === roundNumber) {
+    testSummary.textContent = "Ya guardaste esta ronda. Realiza una nueva jugada para registrar otro caso.";
     return;
   }
   if (testCases.length >= 10) {
@@ -368,13 +381,14 @@ function saveTestCase() {
   const row = {
     number: testCases.length + 1,
     expected,
-    detected: currentModelMove,
+    detected: lastRoundMove,
     baseline,
-    modelCorrect: currentModelMove === expected,
+    modelCorrect: lastRoundMove === expected,
     baselineCorrect: baseline === expected,
-    confidence: Math.round(currentModelConfidence * 100)
+    confidence: Math.round(lastRoundConfidence * 100)
   };
   testCases.push(row);
+  lastSavedRound = roundNumber;
   const tr = document.createElement("tr");
   [row.number, row.expected, row.detected, row.confidence + "%", row.baseline,
     row.modelCorrect ? "Sí" : "No", row.baselineCorrect ? "Sí" : "No"].forEach(value => {
