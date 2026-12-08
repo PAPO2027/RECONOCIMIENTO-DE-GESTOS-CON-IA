@@ -310,8 +310,8 @@ function processGameGesture(move, confidence) {
     stableMoveSince = performance.now();
     gameMove.textContent = move;
     gameConfidence.textContent = "Confianza del modelo: " + Math.round(confidence * 100) + "%";
-    gameReason.textContent = "MediaPipe clasificó la mano como " + move.toLowerCase() +
-      " (categoría " + ({Piedra:"Closed_Fist", Papel:"Open_Palm", Tijera:"Victory"}[move]) + ").";
+    gameReason.textContent = "MediaPipe clasificó la mano como " + ({Piedra:"puño cerrado", Papel:"palma abierta", Tijera:"señal de victoria"}[move]) +
+      ". La regla del juego relaciona ese gesto con " + move.toLowerCase() + ".";
     return;
   }
   if (!roundPlayed && performance.now() - stableMoveSince >= 650) {
