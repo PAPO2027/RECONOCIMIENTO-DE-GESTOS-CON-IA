@@ -117,3 +117,35 @@ footer b{color:var(--cyan)}
 @media(max-width:900px){.app-shell{padding:0 22px}.custom-model-section{align-items:flex-start;flex-direction:column}.custom-model-controls{width:100%}.scanner-layout{grid-template-columns:1fr}.analysis-panel{display:grid;grid-template-columns:repeat(3,1fr)}.analysis-heading{grid-column:1/-1}.data-card{min-height:145px}.hero{padding-left:2%;padding-right:2%}}
 @media(max-width:600px){.app-shell{padding:0 14px}.head-visual-wrap{justify-content:center}.custom-model-section{padding:15px}.topbar{height:70px}.top-status{font-size:8px}.hero{padding:34px 2% 25px;min-height:auto}.hero-orbit{display:none}h1{font-size:clamp(33px,10vw,48px)}.hero-description{font-size:12px}.scanner-layout{gap:15px}.camera-panel{padding:13px}.camera-stage{aspect-ratio:4/3;min-height:210px}.analysis-panel{grid-template-columns:1fr}.analysis-heading{grid-column:auto}.data-card{min-height:0}.legend-grid{grid-template-columns:1fr}.legend-section{padding-top:25px}.camera-controls{flex-wrap:wrap}.button{flex:1;padding:13px 9px;font-size:9px}footer{font-size:7px;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+
+/* Juego y evaluación del Proyecto 3 */
+.game-section,.testing-section{margin-top:22px;padding:22px}
+.game-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:18px}
+.game-heading h2,.model-source-section h2{font-size:20px}
+.game-heading p:not(.section-index){font-size:11px;line-height:1.6;color:#91a5bc;margin:8px 0 0;max-width:680px}
+.game-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.game-status-card{display:flex;flex-direction:column;gap:9px;padding:17px;background:rgba(4,13,25,.65);border:1px solid rgba(67,232,255,.2);border-radius:6px;min-height:150px}
+.game-label{font:9px 'DM Mono',monospace;letter-spacing:1.3px;color:var(--cyan)}
+.game-status-card strong{font-size:21px;color:#e9f3ff}
+.game-status-card>span:not(.game-label){font:10px 'DM Mono',monospace;color:#9bb0c8}
+.game-status-card p,.game-footer p{font-size:10px;line-height:1.65;color:#91a5bc;margin:0}
+.game-suggestion{margin-top:12px;padding:16px;border:1px solid rgba(155,123,255,.28);background:rgba(84,58,145,.12);border-radius:6px}
+.game-suggestion p{font-size:12px;line-height:1.6;color:#e4ddff;margin:8px 0 0}
+.game-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:13px}
+.game-footer p{max-width:800px}
+.game-footer .button{flex:0 0 auto}
+.test-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 16px}
+.test-controls label{font-size:10px;color:#a9bbce}
+.test-controls select{background:#0b1728;color:#e9f3ff;border:1px solid rgba(67,232,255,.3);padding:11px 14px;border-radius:4px;font:11px 'DM Mono',monospace}
+.table-scroll{overflow-x:auto}
+.test-table{width:100%;border-collapse:collapse;min-width:650px;font-size:10px}
+.test-table th,.test-table td{padding:10px 9px;text-align:left;border-bottom:1px solid var(--line)}
+.test-table th{font:9px 'DM Mono',monospace;color:var(--cyan);letter-spacing:.5px}
+.test-table td{color:#b8c8d9}
+.test-summary{font:10px 'DM Mono',monospace;line-height:1.6;color:#70e7c0;margin:14px 0 0}
+.model-source-section{padding:30px 2px 8px}
+.model-source-section h2{margin-bottom:12px}
+.model-source-section>p:not(.section-index){font-size:11px;line-height:1.8;color:#91a5bc;max-width:950px}
+.source-links a{color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:650px){.game-section,.testing-section{padding:15px}.game-heading,.game-footer{flex-direction:column;align-items:stretch}.game-grid{grid-template-columns:1fr}.game-footer .button{width:100%}.test-controls{align-items:stretch;flex-direction:column}.test-controls select,.test-controls .button{width:100%}}
