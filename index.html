@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#070b16" />
-    <meta name="description" content="Reconocimiento independiente de manos, rostro y orientación de cabeza con inteligencia artificial." />
+    <meta name="description" content="Juego de piedra, papel o tijera controlado con reconocimiento de manos e inteligencia artificial." />
     <title>Piedra, Papel o Tijera con IA | Neurovision</title>
   </head>
   <body>
@@ -36,7 +36,7 @@
         <section class="game-section glass-panel" aria-labelledby="gameTitle">
           <div class="game-heading">
             <div><p class="section-index">03 — DECISIÓN CON IA</p><h2 id="gameTitle">Piedra, papel o tijera</h2>
-              <p>Activa la cámara, espera a que reconozca tu gesto y pulsa el botón JUGAR RONDA. Entonces verás la elección de la IA y quién gana.</p></div>
+              <p>1. Activa la cámara. 2. Muestra piedra, papel o tijera. 3. Pulsa JUGAR RONDA junto a la cámara para ver la elección de la IA.</p></div>
             <span class="analysis-chip">JUEGO CON HISTORIAL</span>
           </div>
           <div class="game-grid">
@@ -53,7 +53,7 @@
               <p>La IA recuerda tus jugadas anteriores y responde a tu opción más frecuente.</p>
             </article>
           </div>
-          <div class="game-action-row"><button type="button" class="button button-primary" id="gamePlayButton" disabled>JUGAR RONDA</button><span id="gameInstructions">1. Activa la cámara. 2. Muestra una seña. 3. Pulsa JUGAR RONDA para ver la elección de la IA.</span></div>
+          <div class="ai-decision-screen" aria-live="polite"><div class="ai-screen-heading">PANTALLA DE DECISIÓN DE LA IA</div><div class="ai-screen-content"><span id="aiChoiceSymbol">🤖</span><div><small>ELECCIÓN DEL OPONENTE</small><strong id="aiChoiceName">AÚN SIN ELECCIÓN</strong></div></div><p id="aiScreenHint">La IA mostrará aquí su jugada después de que pulses JUGAR RONDA.</p></div>
           <div class="game-suggestion">
             <span class="game-label">SUGERENCIA PARA TU PRÓXIMA JUGADA</span>
             <p id="gameSuggestion">No hay sugerencia: primero activa la cámara y realiza una jugada reconocible.</p>
@@ -62,20 +62,6 @@
             <p><b>Límite:</b> el modelo puede confundir gestos por la luz, el ángulo o la posición de la mano. La sugerencia no siempre será correcta. <b>La decisión final es tuya.</b></p>
             <button type="button" class="button button-stop" id="gameNextButton">REINICIAR RONDA</button>
           </div>
-        </section>
-
-        <section class="recognition-picker glass-panel" aria-labelledby="recognitionTitle">
-          <div class="picker-heading">
-            <div><p class="section-index">00 — CONFIGURACIÓN</p><h2 id="recognitionTitle">¿Qué quieres reconocer?</h2><p>Selecciona una o varias funciones. Puedes combinarlas como quieras.</p></div>
-            <div class="picker-actions"><button type="button" class="picker-link" id="selectAllFeatures">Seleccionar todo</button><button type="button" class="picker-link" id="clearFeatures">Limpiar</button></div>
-          </div>
-          <div class="feature-options">
-            <label class="feature-option"><input type="checkbox" data-feature="hands" checked><span class="feature-check"></span><span class="feature-emoji">✋</span><span><b>Manos y dedos</b><small>Gestos y dedos en cualquier zona de la cámara</small></span></label>
-            <label class="feature-option"><input type="checkbox" data-feature="face" checked><span class="feature-check"></span><span class="feature-emoji">◎</span><span><b>Rostro</b><small>Detección y puntos faciales</small></span></label>
-            <label class="feature-option"><input type="checkbox" data-feature="head" checked><span class="feature-check"></span><span class="feature-emoji">⌁</span><span><b>Movimiento de cabeza</b><small>Dirección y ángulos 3D</small></span></label>
-            <label class="feature-option"><input type="checkbox" data-feature="faceActions" checked><span class="feature-check"></span><span class="feature-emoji">◌</span><span><b>Acciones faciales</b><small>Guiños, parpadeos, lengua afuera y movimientos de boca</small></span></label>
-          </div>
-          <p class="picker-summary" id="selectionSummary">4 funciones seleccionadas</p>
         </section>
 
         <section class="scanner-layout">
@@ -98,37 +84,17 @@
             </div>
             <div class="camera-controls">
               <button class="button button-primary" id="startButton"><span class="button-icon">▶</span> INICIAR ESCÁNER</button>
-              <button class="button button-stop" id="stopButton" disabled>■ DETENER</button>
+              <button class="button button-stop" id="stopButton" disabled>■ DETENER</button><button type="button" class="button button-primary camera-play-button" id="gamePlayButton" disabled>JUGAR RONDA</button>
             </div>
             <p class="system-message" id="message" role="status">El sistema solicitará permiso para acceder a la cámara.</p>
           </div>
 
           <aside class="analysis-panel">
-            <div class="analysis-heading"><div><p class="section-index">02 — RESULTADOS</p><h2>Análisis de IA</h2></div><span class="analysis-chip">EN VIVO</span></div>
-
-            <article class="data-card glass-panel" data-feature-card="hands">
-              <div class="data-card-heading"><span class="data-icon hand-icon">✋</span><div><h3>Reconocimiento de manos</h3><p>GESTOS Y POSICIONES</p></div><span class="card-number">01</span></div>
+            <div class="analysis-heading"><div><p class="section-index">02 — RESULTADOS</p><h2>Reconocimiento de manos</h2></div><span class="analysis-chip">EN VIVO</span></div>
+            <article class="data-card glass-panel">
+              <div class="data-card-heading"><span class="data-icon hand-icon">✋</span><div><h3>Gestos detectados</h3><p>HASTA DOS MANOS</p></div></div>
               <div class="data-result" id="gestureValue">Esperando...</div>
-              <p class="data-description" id="handDetail">Detecta hasta dos manos en todo el encuadre, independientemente de dónde aparezca el rostro.</p>
-            </article>
-
-            <article class="data-card glass-panel" data-feature-card="face">
-              <div class="data-card-heading"><span class="data-icon face-icon">◎</span><div><h3>Detección facial</h3><p>UBICACIÓN Y PUNTOS DEL ROSTRO</p></div><span class="card-number">02</span></div>
-              <div class="data-result" id="faceValue">Esperando...</div>
-              <p class="data-description" id="faceDetail">La IA buscará un rostro y analizará movimientos faciales visibles.</p>
-            </article>
-
-            <article class="data-card glass-panel" data-feature-card="head">
-              <div class="data-card-heading"><span class="data-icon head-icon">⌁</span><div><h3>Movimiento de cabeza</h3><p>ORIENTACIÓN APROXIMADA</p></div><span class="card-number">03</span></div>
-              <div class="data-result" id="headValue">Esperando...</div>
-              <p class="data-description" id="headDetail">Se estimará la orientación de la cabeza.</p>
-              <div class="head-visual-wrap"><div class="head-3d" id="headModel"><span class="head-eye left"></span><span class="head-eye right"></span><span class="head-nose"></span><span class="head-mouth"></span></div><span class="head-axis">ROTACIÓN 3D</span></div>
-            </article>
-
-            <article class="data-card glass-panel" data-feature-card="faceActions">
-              <div class="data-card-heading"><span class="data-icon face-icon">◌</span><div><h3>Acciones faciales</h3><p>OJOS, LENGUA Y BOCA</p></div><span class="card-number">05</span></div>
-              <div class="data-result" id="faceActionValue">Esperando...</div>
-              <p class="data-description" id="faceActionDetail">Se analizarán movimientos visibles de los ojos y la boca.</p>
+              <p class="data-description" id="handDetail">Muestra tu mano frente a la cámara.</p>
             </article>
           </aside>
         </section>
@@ -165,31 +131,9 @@
           <p class="source-links">Fuentes: <a href="https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer" target="_blank" rel="noreferrer">Documentación oficial de Gesture Recognizer</a> · <a href="https://storage.googleapis.com/mediapipe-assets/gesture_recognizer/model_card_hand_gesture_classification_with_faireness_2022.pdf" target="_blank" rel="noreferrer">Ficha técnica del modelo</a></p>
         </section>
 
-        <section class="custom-model-section glass-panel">
-          <div>
-            <p class="section-index">04 — MODELO PERSONALIZADO</p>
-            <h2>Personalizar reconocimiento de señas</h2>
-            <p class="custom-model-copy">El sistema reconoce señas comunes y posiciones de los dedos. El análisis facial se mantiene separado y detecta puntos del rostro, orientación de la cabeza y movimientos visibles de ojos y boca.</p>
-          </div>
-          <div class="custom-model-controls">
-            <input id="customGestureInput" type="file" accept=".task" hidden />
-            <button class="button button-primary" id="customGestureButton">CARGAR MODELO DE SEÑAS (.TASK)</button>
-            <span class="custom-model-note">El modelo debe estar entrenado y ser compatible con MediaPipe Gesture Recognizer (.task).</span>
-          </div>
-        </section>
-
-        <section class="legend-section">
-          <div class="legend-title"><p class="section-index">03 — ¿QUÉ ANALIZA EL SISTEMA?</p><h2>Componentes del escáner</h2></div>
-          <div class="legend-grid">
-            <article class="legend-card"><span class="legend-symbol">✋</span><div><h3>Manos</h3><p>Reconoce gestos comunes y estima qué dedos están levantados.</p></div></article>
-            <article class="legend-card"><span class="legend-symbol">◎</span><div><h3>Rostro</h3><p>Detecta la presencia del rostro y observa puntos faciales.</p></div></article>
-            <article class="legend-card"><span class="legend-symbol">⌁</span><div><h3>Cabeza</h3><p>Muestra giros en tres ejes y una vista 3D orientativa.</p></div></article>
-            <article class="legend-card"><span class="legend-symbol">◉</span><div><h3>Acciones faciales</h3><p>Detecta acciones visibles como guiños, parpadeos, lengua afuera y movimientos de boca, sin clasificar emociones.</p></div></article>
-          </div>
-        </section>
         <p class="privacy-note"><span>◆</span> PRIVACIDAD: el video se procesa en tu navegador. Esta página no graba ni guarda imágenes. Las expresiones son estimaciones visuales y no indican con certeza cómo se siente una persona.</p>
       </main>
-      <footer><span>NEUROVISION / RECONOCIMIENTO FACIAL Y MANOS</span><span>POWERED BY MEDIAPIPE <b>●</b></span></footer>
+      <footer><span>NEUROVISION / JUEGO DE MANOS CON IA</span><span>POWERED BY MEDIAPIPE <b>●</b></span></footer>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>
