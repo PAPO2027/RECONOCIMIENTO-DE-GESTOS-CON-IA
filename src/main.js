@@ -278,6 +278,13 @@ function showHands(result) {
 }
 
 function distance3D(a, b) {
+  return Math.hypot(
+    a.x - b.x,
+    a.y - b.y,
+    (a.z || 0) - (b.z || 0)
+  );
+}
+
 function gestureToMove(category) {
   if (category === "Closed_Fist") return "Piedra";
   if (category === "Open_Palm") return "Papel";
@@ -331,7 +338,7 @@ function playRound(playerMove, confidence) {
   gameHistory.push(playerMove);
   const outcome = playerMove === opponentMove ? "Empate" :
     counters[opponentMove] === playerMove ? "Ganaste" : "La IA ganó";
-  gameResult.textContent = playerMove === opponentMove ? "EMPATE" : outcome.toUpperCase();
+  gameResult.textContent = outcome.toUpperCase();
   gameOpponent.textContent = "La IA eligió: " + opponentMove;
   gameSuggestion.textContent = gameHistory.length < 2
     ? "Sugerencia: observa cómo responde el oponente y decide tu próxima jugada."
@@ -401,13 +408,6 @@ function saveTestCase() {
   const baselineErrors = testCases.filter(item => !item.baselineCorrect).length;
   testSummary.textContent = testCases.length + "/10 casos · Errores de la IA: " +
     modelErrors + " · Errores de la línea base (siempre Papel): " + baselineErrors;
-}
-
-  return Math.hypot(
-    a.x - b.x,
-    a.y - b.y,
-    (a.z || 0) - (b.z || 0)
-  );
 }
 
 function angleAtJoint(a, joint, c) {
