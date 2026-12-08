@@ -36,7 +36,7 @@
         <section class="game-section glass-panel" aria-labelledby="gameTitle">
           <div class="game-heading">
             <div><p class="section-index">03 — DECISIÓN CON IA</p><h2 id="gameTitle">Piedra, papel o tijera</h2>
-              <p>Haz una seña frente a la cámara. El oponente recuerda tus jugadas y adapta su respuesta.</p></div>
+              <p>Activa la cámara, espera a que reconozca tu gesto y pulsa el botón JUGAR RONDA. Entonces verás la elección de la IA y quién gana.</p></div>
             <span class="analysis-chip">JUEGO CON HISTORIAL</span>
           </div>
           <div class="game-grid">
@@ -47,19 +47,20 @@
               <p id="gameReason">Activa la cámara para iniciar una ronda.</p>
             </article>
             <article class="game-status-card">
-              <span class="game-label">RESULTADO</span>
+              <span class="game-label">ELECCIÓN DE LA IA Y RESULTADO</span>
               <strong id="gameResult">Partida en espera</strong>
               <span id="gameOpponent">Oponente en espera</span>
               <p>La IA recuerda tus jugadas anteriores y responde a tu opción más frecuente.</p>
             </article>
           </div>
+          <div class="game-action-row"><button type="button" class="button button-primary" id="gamePlayButton" disabled>JUGAR RONDA</button><span id="gameInstructions">1. Activa la cámara. 2. Muestra una seña. 3. Pulsa JUGAR RONDA para ver la elección de la IA.</span></div>
           <div class="game-suggestion">
             <span class="game-label">SUGERENCIA PARA TU PRÓXIMA JUGADA</span>
             <p id="gameSuggestion">No hay sugerencia: primero activa la cámara y realiza una jugada reconocible.</p>
           </div>
           <div class="game-footer">
             <p><b>Límite:</b> el modelo puede confundir gestos por la luz, el ángulo o la posición de la mano. La sugerencia no siempre será correcta. <b>La decisión final es tuya.</b></p>
-            <button type="button" class="button button-primary" id="gameNextButton">SIGUIENTE RONDA</button>
+            <button type="button" class="button button-stop" id="gameNextButton">REINICIAR RONDA</button>
           </div>
         </section>
 
