@@ -36,6 +36,7 @@ let roundPlayed = false;
 let roundNumber = 0;
 let lastRoundMove = null;
 let lastRoundConfidence = 0;
+let lastRoundRecognitionMethod = "modelo";
 let lastSavedRound = 0;
 let opponentMove = null;
 let gameHistory = loadStoredArray("neurovision-game-history");
@@ -343,6 +344,7 @@ function playRound(playerMove, confidence) {
   roundNumber++;
   lastRoundMove = playerMove;
   lastRoundConfidence = confidence;
+  lastRoundRecognitionMethod = currentRecognitionMethod;
   currentModelMove = playerMove;
   currentModelConfidence = confidence;
   opponentMove = chooseOpponentMove();
@@ -413,11 +415,11 @@ function saveTestCase() {
     number: testCases.length + 1,
     expected,
     detected: lastRoundMove,
-    recognitionMethod: currentRecognitionMethod,
+    recognitionMethod: lastRoundRecognitionMethod,
     baseline,
     modelCorrect: lastRoundMove === expected,
     baselineCorrect: baseline === expected,
-    confidence: currentRecognitionMethod === "modelo MediaPipe"
+    confidence: lastRoundRecognitionMethod === "modelo MediaPipe"
       ? Math.round(lastRoundConfidence * 100)
       : null,
     recordedAt: new Date().toISOString()
