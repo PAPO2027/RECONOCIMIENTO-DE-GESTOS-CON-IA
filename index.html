@@ -102,6 +102,66 @@
           </aside>
         </section>
 
+        <section class="game-section glass-panel" aria-labelledby="gameTitle">
+          <div class="game-heading">
+            <div><p class="section-index">03 — DECISIÓN CON IA</p><h2 id="gameTitle">Piedra, papel o tijera</h2>
+              <p>Haz una seña frente a la cámara. El oponente recuerda tus jugadas y adapta su respuesta.</p></div>
+            <span class="analysis-chip">JUEGO CON HISTORIAL</span>
+          </div>
+          <div class="game-grid">
+            <article class="game-status-card">
+              <span class="game-label">TU GESTO</span>
+              <strong id="gameMove">Cámara apagada</strong>
+              <span id="gameConfidence">Sin cámara no hay porcentaje ni sugerencia.</span>
+              <p id="gameReason">Activa la cámara para iniciar una ronda.</p>
+            </article>
+            <article class="game-status-card">
+              <span class="game-label">RESULTADO</span>
+              <strong id="gameResult">Partida en espera</strong>
+              <span id="gameOpponent">Oponente en espera</span>
+              <p>La IA recuerda tus jugadas anteriores y responde a tu opción más frecuente.</p>
+            </article>
+          </div>
+          <div class="game-suggestion">
+            <span class="game-label">SUGERENCIA PARA TU PRÓXIMA JUGADA</span>
+            <p id="gameSuggestion">No hay sugerencia: primero activa la cámara y realiza una jugada reconocible.</p>
+          </div>
+          <div class="game-footer">
+            <p><b>Límite:</b> el modelo puede confundir gestos por la luz, el ángulo o la posición de la mano. La sugerencia no siempre será correcta. <b>La decisión final es tuya.</b></p>
+            <button type="button" class="button button-primary" id="gameNextButton">SIGUIENTE RONDA</button>
+          </div>
+        </section>
+
+        <section class="testing-section glass-panel" aria-labelledby="testingTitle">
+          <div class="game-heading">
+            <div><p class="section-index">04 — EVALUACIÓN</p><h2 id="testingTitle">Prueba con 10 casos nuevos</h2>
+              <p>Después de cada ronda, selecciona el gesto real que hiciste y guarda el resultado. La línea base siempre responde «Papel».</p></div>
+          </div>
+          <div class="test-controls">
+            <label for="testExpected">Gesto real que hiciste</label>
+            <select id="testExpected">
+              <option value="Piedra">Piedra</option>
+              <option value="Papel">Papel</option>
+              <option value="Tijera">Tijera</option>
+            </select>
+            <button type="button" class="button button-primary" id="saveTestButton">GUARDAR CASO ACTUAL</button>
+          </div>
+          <div class="table-scroll">
+            <table class="test-table">
+              <thead><tr><th>#</th><th>Real</th><th>IA</th><th>Confianza</th><th>Línea base</th><th>IA acertó</th><th>Base acertó</th></tr></thead>
+              <tbody id="testRows"></tbody>
+            </table>
+          </div>
+          <p class="test-summary" id="testSummary">0/10 casos guardados. No se han inventado resultados: registra cada prueba con la cámara.</p>
+        </section>
+
+        <section class="model-source-section">
+          <p class="section-index">05 — ORIGEN DEL MODELO</p>
+          <h2>¿De dónde viene MediaPipe?</h2>
+          <p>Esta aplicación usa modelos ya entrenados y publicados por Google dentro de MediaPipe. El modelo de manos localiza 21 puntos de la mano y fue entrenado con aproximadamente 30 000 imágenes reales y modelos sintéticos sobre distintos fondos. El clasificador usa esos puntos para reconocer gestos comunes, como puño cerrado, palma abierta y señal de victoria. No entrené este modelo desde cero.</p>
+          <p class="source-links">Fuentes: <a href="https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer" target="_blank" rel="noreferrer">Documentación oficial de Gesture Recognizer</a> · <a href="https://storage.googleapis.com/mediapipe-assets/gesture_recognizer/model_card_hand_gesture_classification_with_faireness_2022.pdf" target="_blank" rel="noreferrer">Ficha técnica del modelo</a></p>
+        </section>
+
         <section class="custom-model-section glass-panel">
           <div>
             <p class="section-index">04 — MODELO PERSONALIZADO</p>
