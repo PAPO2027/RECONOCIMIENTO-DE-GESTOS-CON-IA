@@ -1,6 +1,49 @@
 import { FilesetResolver, GestureRecognizer } from "@mediapipe/tasks-vision";
 import "./style.css";
 
+// Configuración y estado de la aplicación.
+const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+const MODELS = {
+  gesture: "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task"
+};
+const moves = ["Piedra", "Papel", "Tijera"];
+const counters = { Piedra: "Papel", Papel: "Tijera", Tijera: "Piedra" };
+const gestureNames = {
+  Closed_Fist: "Piedra",
+  Open_Palm: "Papel",
+  Victory: "Tijera",
+  Thumb_Up: "Pulgar arriba",
+  Thumb_Down: "Pulgar abajo",
+  Pointing_Up: "Índice arriba",
+  ILoveYou: "Te quiero",
+  None: "Sin seña"
+};
+const HAND_CONNECTIONS = [
+  [0,1],[1,2],[2,3],[3,4], [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12], [9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],[0,17]
+];
+let gestureRecognizer = null;
+let stream = null;
+let isRunning = false;
+let animationId = null;
+let lastVideoTime = -1;
+let latestHandResult = { gestures: [], handednesses: [], landmarks: [] };
+let currentModelMove = null;
+let currentModelConfidence = 0;
+let roundPlayed = false;
+let roundNumber = 0;
+let lastRoundMove = null;
+let lastRoundConfidence = 0;
+let lastSavedRound = 0;
+let opponentMove = null;
+let gameHistory = [];
+let testCases = [];
+let stableMove = null;
+let stableMoveSince = 0;
+const previousHandCenters = new Map();
+
+
 const $ = (selector) => document.querySelector(selector);
 const video = $("#camera");
 const canvas = $("#overlay");
@@ -75,6 +118,11 @@ async function startCamera() {
       video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }
     });
     video.srcObject = stream;
+    await new Promise((resolve, reject) => {
+      if (video.readyState >= 1) return resolve();
+      video.onloadedmetadata = resolve;
+      video.onerror = () => reject(new Error("No se pudo cargar el video de la cámara."));
+    });
     await video.play();
     if (!gestureRecognizer) await loadModels();
     canvas.width = video.videoWidth || 640;
