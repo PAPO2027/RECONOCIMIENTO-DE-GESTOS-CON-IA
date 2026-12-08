@@ -318,7 +318,9 @@ function processGameGesture(move, confidence) {
   const playButton = $("#gamePlayButton");
   if (!move) {
     currentModelMove = null;
-    if (playButton) playButton.disabled = true;
+    // Después de la primera ronda, el botón queda disponible para volver a intentar.
+    // Si no hay una seña válida al pulsarlo, se muestra un aviso sin bloquear el botón.
+    if (playButton) playButton.disabled = !roundPlayed;
     if (!roundPlayed) {
       gameMove.textContent = "Muestra piedra, papel o tijera";
       gameConfidence.textContent = confidence > 0
@@ -624,11 +626,29 @@ lastSavedRound = 0;
 startButton.addEventListener("click", startCamera);
 gameNextButton?.addEventListener("click", resetGameRound);
 $("#gamePlayButton")?.addEventListener("click", () => {
-  if (!isRunning || !currentModelMove) {
-    setMessage("Primero activa la cámara y espera a que se reconozca Piedra, Papel o Tijera.", true);
+  if (!isRunning) {
+    setMessage("Primero activa la cámara para jugar.", true);
     return;
   }
-  if (roundPlayed) resetGameRound();
+  if (!currentModelMove) {
+    setMessage("No hay una seña válida en este momento. Muestra Piedra, Papel o Tijera y vuelve a pulsar el botón.", true);
+    // No se desactiva: puedes volver a intentarlo cuando la cámara reconozca tu mano.
+    $("#gamePlayButton").disabled = false;
+    return;
+  }
+
+  // Una pulsación equivale a una ronda. Al terminar, otra pulsación inicia la siguiente.
+  if (roundPlayed) {
+    roundPlayed = false;
+    gameResult.textContent = "Preparando nueva ronda...";
+    gameOpponent.textContent = "La IA está esperando tu siguiente jugada";
+    gameSuggestion.textContent = "Nueva ronda: muestra tu gesto y pulsa el botón para jugar.";
+    const roundOutcome = $("#roundOutcome");
+    if (roundOutcome) {
+      roundOutcome.textContent = "ESPERANDO RESULTADO";
+      roundOutcome.dataset.outcome = "waiting";
+    }
+  }
   playRound(currentModelMove, currentModelConfidence);
 });
 saveTestButton?.addEventListener("click", saveTestCase);
