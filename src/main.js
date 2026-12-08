@@ -31,6 +31,7 @@ let lastVideoTime = -1;
 let latestHandResult = { gestures: [], handednesses: [], landmarks: [] };
 let currentModelMove = null;
 let currentModelConfidence = 0;
+let currentRecognitionMethod = "modelo";
 let roundPlayed = false;
 let roundNumber = 0;
 let lastRoundMove = null;
@@ -176,9 +177,18 @@ function renderLoop() {
 
 function showHands(result) {
   const firstGesture = result.gestures?.[0]?.[0];
-  const move = firstGesture && firstGesture.score >= 0.60 ? gestureToMove(firstGesture.categoryName) : null;
+  const firstHand = result.landmarks?.[0];
+  const modelMove = firstGesture && firstGesture.score >= 0.35
+    ? gestureToMove(firstGesture.categoryName)
+    : null;
+  const raisedForGame = firstHand ? identifyRaisedFingers(firstHand) : [];
+  const ruleMove = modelMove ? null : inferRPSFromFingers(raisedForGame);
+  const move = modelMove || ruleMove;
+  currentRecognitionMethod = modelMove ? "modelo MediaPipe" : ruleMove ? "lectura de dedos" : "modelo";
   currentModelMove = move;
-  currentModelConfidence = firstGesture?.score || 0;
+  currentModelConfidence = modelMove
+    ? firstGesture.score
+    : ruleMove ? 0.70 : (firstGesture?.score || 0);
   processGameGesture(move, currentModelConfidence);
 
   const gestures = result.gestures || [];
@@ -195,9 +205,12 @@ function showHands(result) {
     const side = result.handednesses?.[index]?.[0]?.displayName;
     const sideLabel = side === "Left" ? "Izquierda" : side === "Right" ? "Derecha" : "Mano";
     const modelGesture = gestures[index]?.[0];
-    const detectedSignal = modelGesture && modelGesture.score >= 0.60
-      ? gestureNames[modelGesture.categoryName]
+    const gameMoveForHand = index === 0
+      ? (gestureToMove(modelGesture?.categoryName) ||
+         inferRPSFromFingers(raised))
       : null;
+    const detectedSignal = gameMoveForHand ||
+      (modelGesture && modelGesture.score >= 0.45 ? gestureNames[modelGesture.categoryName] : null);
     const customSignal = detectedSignal ? null : identifyCustomHandGesture(hand, raised);
 
     // Primero se muestra la seña completa; el listado de dedos queda como respaldo.
@@ -209,15 +222,15 @@ function showHands(result) {
   gestureValue.textContent = descriptions.join(" | ");
   const signalConfidences = hands.map((_, index) => {
     const top = gestures[index]?.[0];
-    const label = top && gestureNames[top.categoryName];
-    if (!label || top.score < 0.60) return null;
+    const label = top && (gestureNames[top.categoryName] || gestureToMove(top.categoryName));
+    if (!label || top.score < 0.35) return null;
     const side = result.handednesses?.[index]?.[0]?.displayName;
     const sideLabel = side === "Left" ? "izquierda" : side === "Right" ? "derecha" : "mano";
     return sideLabel + " " + Math.round(top.score * 100) + "%";
   }).filter(Boolean);
 
   handDetail.textContent = hands.length + " mano(s) · " +
-    (signalConfidences.length ? "Confianza de seña: " + signalConfidences.join(" / ") : "Lectura de dedos activa") +
+    (signalConfidences.length ? "Confianza del modelo: " + signalConfidences.join(" / ") : "Señas de juego: lectura de dedos disponible") +
     " · " + getHandMovement(hands, result.handednesses || []);
 }
 
@@ -230,9 +243,26 @@ function distance3D(a, b) {
 }
 
 function gestureToMove(category) {
-  if (category === "Closed_Fist") return "Piedra";
-  if (category === "Open_Palm") return "Papel";
-  if (category === "Victory") return "Tijera";
+  if (category === "Closed_Fist" || category === "Fist") return "Piedra";
+  if (category === "Open_Palm" || category === "Open Hand") return "Papel";
+  if (category === "Victory" || category === "V_SIGN") return "Tijera";
+  return null;
+}
+
+// Respaldo: clasifica las tres señas por los dedos extendidos.
+// Piedra = puño; Papel = palma abierta; Tijera = índice y medio.
+function inferRPSFromFingers(raised) {
+  if (!Array.isArray(raised)) return null;
+  const fingers = new Set(raised);
+  const index = fingers.has("índice");
+  const middle = fingers.has("medio");
+  const ring = fingers.has("anular");
+  const pinky = fingers.has("meñique");
+  const thumb = fingers.has("pulgar");
+
+  if (!index && !middle && !ring && !pinky && !thumb) return "Piedra";
+  if (index && middle && !ring && !pinky) return "Tijera";
+  if (raised.length >= 4) return "Papel";
   return null;
 }
 
@@ -261,7 +291,9 @@ function processGameGesture(move, confidence) {
   currentModelConfidence = confidence;
   if (!roundPlayed) {
     gameMove.textContent = move;
-    gameConfidence.textContent = "Confianza del modelo: " + Math.round(confidence * 100) + "%";
+    gameConfidence.textContent = (currentRecognitionMethod === "lectura de dedos"
+      ? "Lectura por posición de dedos (estimación): "
+      : "Confianza del modelo: ") + Math.round(confidence * 100) + "%";
     gameReason.textContent = "MediaPipe reconoce " + ({Piedra:"un puño cerrado", Papel:"una palma abierta", Tijera:"dos dedos en V"}[move]) +
       ". Cuando estés listo, pulsa JUGAR RONDA.";
     if (playButton) playButton.disabled = false;
@@ -294,7 +326,9 @@ function playRound(playerMove, confidence) {
   gameReason.textContent = "Tu gesto fue " + playerMove.toLowerCase() +
     " y la IA eligió " + opponentMove.toLowerCase() +
     ". La IA usa el historial de tus jugadas para anticipar tu opción más frecuente.";
-  gameConfidence.textContent = "Confianza del modelo en tu gesto: " + Math.round(confidence * 100) + "%";
+  gameConfidence.textContent = (currentRecognitionMethod === "lectura de dedos"
+    ? "Lectura por posición de dedos (estimación): "
+    : "Confianza del modelo en tu gesto: ") + Math.round(confidence * 100) + "%";
 }
 
 function mostFrequentMove() {
