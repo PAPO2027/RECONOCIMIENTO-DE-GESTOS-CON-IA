@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#070b16" />
     <meta name="description" content="Reconocimiento independiente de manos, rostro y orientación de cabeza con inteligencia artificial." />
-    <title>Reconocimiento Facial y Manos | IA</title>
+    <title>Piedra, Papel o Tijera con IA | Neurovision</title>
   </head>
   <body>
     <div class="page-grid"></div>
@@ -13,7 +13,7 @@
       <header class="topbar">
         <a class="brand" href="#" aria-label="Inicio">
           <span class="brand-icon"><span></span><span></span><span></span><span></span></span>
-          <span class="brand-name">NEURO<span>VISION</span><small>AI SCANNER / 01</small></span>
+          <span class="brand-name">NEURO<span>VISION</span><small>AI GAME / 03</small></span>
         </a>
         <div class="top-status"><span class="status-light"></span><span id="appStatus">SISTEMA EN ESPERA</span></div>
       </header>
@@ -22,14 +22,44 @@
         <section class="hero">
           <div class="hero-copy">
             <p class="eyebrow"><span></span> SISTEMA DE VISIÓN ARTIFICIAL</p>
-            <h1>RECONOCIMIENTO<br /><em>FACIAL Y MANOS</em></h1>
-            <p class="hero-description">Explora el reconocimiento de manos, gestos y puntos faciales mediante inteligencia artificial. Activa tu cámara y observa el análisis en tiempo real.</p>
+            <h1>PIEDRA, PAPEL<br /><em>O TIJERA CON IA</em></h1>
+            <p class="hero-description">Juega contra una IA usando tus manos frente a la cámara. El sistema reconoce piedra, papel o tijera, explica su decisión y aprende de tus jugadas anteriores.</p>
             <div class="hero-tags"><span>IA EN TIEMPO REAL</span><span>MEDIAPIPE</span><span>PROCESAMIENTO LOCAL</span></div>
           </div>
           <div class="hero-orbit" aria-hidden="true">
             <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
             <div class="orbit-core"><span>AI</span><i></i></div>
             <b class="orbit-label label-top">VISION / 01</b><b class="orbit-label label-bottom">ANÁLISIS ACTIVO</b>
+          </div>
+        </section>
+
+        <section class="game-section glass-panel" aria-labelledby="gameTitle">
+          <div class="game-heading">
+            <div><p class="section-index">03 — DECISIÓN CON IA</p><h2 id="gameTitle">Piedra, papel o tijera</h2>
+              <p>Haz una seña frente a la cámara. El oponente recuerda tus jugadas y adapta su respuesta.</p></div>
+            <span class="analysis-chip">JUEGO CON HISTORIAL</span>
+          </div>
+          <div class="game-grid">
+            <article class="game-status-card">
+              <span class="game-label">TU GESTO</span>
+              <strong id="gameMove">Cámara apagada</strong>
+              <span id="gameConfidence">Sin cámara no hay porcentaje ni sugerencia.</span>
+              <p id="gameReason">Activa la cámara para iniciar una ronda.</p>
+            </article>
+            <article class="game-status-card">
+              <span class="game-label">RESULTADO</span>
+              <strong id="gameResult">Partida en espera</strong>
+              <span id="gameOpponent">Oponente en espera</span>
+              <p>La IA recuerda tus jugadas anteriores y responde a tu opción más frecuente.</p>
+            </article>
+          </div>
+          <div class="game-suggestion">
+            <span class="game-label">SUGERENCIA PARA TU PRÓXIMA JUGADA</span>
+            <p id="gameSuggestion">No hay sugerencia: primero activa la cámara y realiza una jugada reconocible.</p>
+          </div>
+          <div class="game-footer">
+            <p><b>Límite:</b> el modelo puede confundir gestos por la luz, el ángulo o la posición de la mano. La sugerencia no siempre será correcta. <b>La decisión final es tuya.</b></p>
+            <button type="button" class="button button-primary" id="gameNextButton">SIGUIENTE RONDA</button>
           </div>
         </section>
 
@@ -102,35 +132,7 @@
           </aside>
         </section>
 
-        <section class="game-section glass-panel" aria-labelledby="gameTitle">
-          <div class="game-heading">
-            <div><p class="section-index">03 — DECISIÓN CON IA</p><h2 id="gameTitle">Piedra, papel o tijera</h2>
-              <p>Haz una seña frente a la cámara. El oponente recuerda tus jugadas y adapta su respuesta.</p></div>
-            <span class="analysis-chip">JUEGO CON HISTORIAL</span>
-          </div>
-          <div class="game-grid">
-            <article class="game-status-card">
-              <span class="game-label">TU GESTO</span>
-              <strong id="gameMove">Cámara apagada</strong>
-              <span id="gameConfidence">Sin cámara no hay porcentaje ni sugerencia.</span>
-              <p id="gameReason">Activa la cámara para iniciar una ronda.</p>
-            </article>
-            <article class="game-status-card">
-              <span class="game-label">RESULTADO</span>
-              <strong id="gameResult">Partida en espera</strong>
-              <span id="gameOpponent">Oponente en espera</span>
-              <p>La IA recuerda tus jugadas anteriores y responde a tu opción más frecuente.</p>
-            </article>
-          </div>
-          <div class="game-suggestion">
-            <span class="game-label">SUGERENCIA PARA TU PRÓXIMA JUGADA</span>
-            <p id="gameSuggestion">No hay sugerencia: primero activa la cámara y realiza una jugada reconocible.</p>
-          </div>
-          <div class="game-footer">
-            <p><b>Límite:</b> el modelo puede confundir gestos por la luz, el ángulo o la posición de la mano. La sugerencia no siempre será correcta. <b>La decisión final es tuya.</b></p>
-            <button type="button" class="button button-primary" id="gameNextButton">SIGUIENTE RONDA</button>
-          </div>
-        </section>
+        
 
         <section class="testing-section glass-panel" aria-labelledby="testingTitle">
           <div class="game-heading">
