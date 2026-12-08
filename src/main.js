@@ -351,8 +351,13 @@ function playRound(playerMove, confidence) {
   gameHistory.push(playerMove);
   persistArray("neurovision-game-history", gameHistory);
   const outcome = playerMove === opponentMove ? "Empate" :
-    counters[opponentMove] === playerMove ? "Ganaste" : "La IA ganó";
+    counters[opponentMove] === playerMove ? "Ganaste" : "Perdiste";
   gameResult.textContent = outcome.toUpperCase();
+  const roundOutcome = $("#roundOutcome");
+  if (roundOutcome) {
+    roundOutcome.textContent = outcome.toUpperCase();
+    roundOutcome.dataset.outcome = outcome === "Ganaste" ? "win" : outcome === "Perdiste" ? "lose" : "draw";
+  }
   $("#gamePlayButton").disabled = true;
   $("#gamePlayButton").textContent = "RONDA JUGADA";
   gameOpponent.textContent = "La IA eligió: " + opponentMove + " " + ({Piedra:"✊",Papel:"✋",Tijera:"✌️"}[opponentMove]);
@@ -386,6 +391,11 @@ function resetGameRound() {
   gameOpponent.textContent = isRunning ? "La IA aún no ha elegido" : "Oponente en espera";
   if ($("#aiChoiceSymbol")) $("#aiChoiceSymbol").textContent = "🤖";
   if ($("#aiChoiceName")) $("#aiChoiceName").textContent = "AÚN SIN ELECCIÓN";
+  const roundOutcome = $("#roundOutcome");
+  if (roundOutcome) {
+    roundOutcome.textContent = "ESPERANDO RESULTADO";
+    roundOutcome.dataset.outcome = "waiting";
+  }
   gameSuggestion.textContent = isRunning
     ? "Muestra un gesto estable frente a la cámara. La sugerencia aparecerá después de una ronda."
     : "No hay sugerencia porque la cámara está apagada.";
