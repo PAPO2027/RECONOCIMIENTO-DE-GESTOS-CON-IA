@@ -25,6 +25,18 @@ const customGestureInput = $("#customGestureInput");
 const customGestureButton = $("#customGestureButton");
 const featureInputs = [...document.querySelectorAll("[data-feature]")];
 const featureCards = [...document.querySelectorAll("[data-feature-card]")];
+const gameMove = $("#gameMove");
+const gameConfidence = $("#gameConfidence");
+const gameReason = $("#gameReason");
+const gameSuggestion = $("#gameSuggestion");
+const gameOpponent = $("#gameOpponent");
+const gameResult = $("#gameResult");
+const gameNextButton = $("#gameNextButton");
+const testExpected = $("#testExpected");
+const saveTestButton = $("#saveTestButton");
+const testRows = $("#testRows");
+const testSummary = $("#testSummary");
+
 const selectionSummary = $("#selectionSummary");
 const selectedFeatures = new Set(featureInputs.filter(input => input.checked).map(input => input.dataset.feature));
 
@@ -47,6 +59,17 @@ let smoothedHeadAngles = { yaw: 0, pitch: 0, roll: 0 };
 const FACE_INTERVAL_MS = 66;
 const HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 const previousHandCenters = new Map();
+const moves = ["Piedra", "Papel", "Tijera"];
+const counters = { Piedra: "Papel", Papel: "Tijera", Tijera: "Piedra" };
+const gameHistory = [];
+const testCases = [];
+let currentModelMove = null;
+let currentModelConfidence = 0;
+let stableMove = null;
+let stableMoveSince = 0;
+let roundPlayed = false;
+let opponentMove = null;
+
 
 const gestureNames = {
   Closed_Fist: "Puño cerrado",
@@ -204,11 +227,18 @@ function renderLoop() {
 }
 
 function showHands(result) {
+  const firstGesture = result.gestures?.[0]?.[0];
+  const move = firstGesture ? gestureToMove(firstGesture.categoryName) : null;
+  currentModelMove = move;
+  currentModelConfidence = firstGesture?.score || 0;
+  processGameGesture(move, currentModelConfidence);
+
   const gestures = result.gestures || [];
   const hands = result.landmarks || [];
   if (!hands.length) {
     gestureValue.textContent = "Sin manos detectadas";
     handDetail.textContent = "Muestra una o ambas manos frente a la cámara.";
+    processGameGesture(null, 0);
     return;
   }
 
@@ -244,6 +274,121 @@ function showHands(result) {
 }
 
 function distance3D(a, b) {
+function gestureToMove(category) {
+  if (category === "Closed_Fist") return "Piedra";
+  if (category === "Open_Palm") return "Papel";
+  if (category === "Victory") return "Tijera";
+  return null;
+}
+
+function chooseOpponentMove() {
+  if (!gameHistory.length) return moves[Math.floor(Math.random() * moves.length)];
+  const counts = Object.fromEntries(moves.map(move => [move, 0]));
+  gameHistory.forEach(move => counts[move]++);
+  const mostPlayed = moves.reduce((best, move) => counts[move] > counts[best] ? move : best, moves[0]);
+  return counters[mostPlayed];
+}
+
+function processGameGesture(move, confidence) {
+  if (!gameMove) return;
+  if (!move) {
+    stableMove = null;
+    stableMoveSince = 0;
+    if (!roundPlayed) {
+      gameMove.textContent = "Muestra piedra, papel o tijera";
+      gameConfidence.textContent = "Esperando un gesto reconocido por el modelo";
+      gameReason.textContent = "El juego solo acepta puño cerrado, palma abierta o señal de victoria.";
+    }
+    return;
+  }
+  if (move !== stableMove) {
+    stableMove = move;
+    stableMoveSince = performance.now();
+    gameMove.textContent = move;
+    gameConfidence.textContent = "Confianza del modelo: " + Math.round(confidence * 100) + "%";
+    gameReason.textContent = "MediaPipe clasificó la mano como " + move.toLowerCase() +
+      " (categoría " + ({Piedra:"Closed_Fist", Papel:"Open_Palm", Tijera:"Victory"}[move]) + ").";
+    return;
+  }
+  if (!roundPlayed && performance.now() - stableMoveSince >= 650) {
+    playRound(move, confidence);
+  }
+}
+
+function playRound(playerMove, confidence) {
+  if (roundPlayed) return;
+  roundPlayed = true;
+  currentModelMove = playerMove;
+  currentModelConfidence = confidence;
+  opponentMove = chooseOpponentMove();
+  gameHistory.push(playerMove);
+  const outcome = playerMove === opponentMove ? "Empate" :
+    counters[playerMove] === opponentMove ? "Ganaste" : "La IA ganó";
+  gameResult.textContent = playerMove === opponentMove ? "EMPATE" : outcome.toUpperCase();
+  gameOpponent.textContent = "La IA eligió: " + opponentMove;
+  gameSuggestion.textContent = gameHistory.length < 2
+    ? "Sugerencia: observa cómo responde el oponente y decide tu próxima jugada."
+    : "Sugerencia: la IA detectó que repites " + mostFrequentMove() +
+      ". Considera cambiar tu jugada; tú decides qué mostrar.";
+  gameReason.textContent = "Tu gesto fue " + playerMove.toLowerCase() +
+    " y la IA eligió " + opponentMove.toLowerCase() +
+    ". La IA usa el historial de tus jugadas para anticipar tu opción más frecuente.";
+  gameConfidence.textContent = "Confianza del modelo en tu gesto: " + Math.round(confidence * 100) + "%";
+}
+
+function mostFrequentMove() {
+  const counts = Object.fromEntries(moves.map(move => [move, 0]));
+  gameHistory.forEach(move => counts[move]++);
+  return moves.reduce((best, move) => counts[move] > counts[best] ? move : best, moves[0]).toLowerCase();
+}
+
+function resetGameRound() {
+  roundPlayed = false;
+  stableMove = null;
+  stableMoveSince = 0;
+  gameResult.textContent = "Esperando siguiente ronda";
+  gameOpponent.textContent = "La IA aún no ha elegido";
+  gameSuggestion.textContent = "Muestra un gesto estable frente a la cámara. La sugerencia aparecerá después de una ronda.";
+  gameMove.textContent = "Esperando gesto...";
+  gameConfidence.textContent = "Sin porcentaje hasta reconocer una seña";
+  gameReason.textContent = "El sistema explica la categoría que reconoce y su confianza.";
+}
+
+function saveTestCase() {
+  if (!currentModelMove || !roundPlayed) {
+    testSummary.textContent = "Primero completa una ronda reconocida por la cámara.";
+    return;
+  }
+  if (testCases.length >= 10) {
+    testSummary.textContent = "Ya guardaste los 10 casos. Puedes revisar la comparación.";
+    return;
+  }
+  const expected = testExpected.value;
+  const baseline = "Papel";
+  const row = {
+    number: testCases.length + 1,
+    expected,
+    detected: currentModelMove,
+    baseline,
+    modelCorrect: currentModelMove === expected,
+    baselineCorrect: baseline === expected,
+    confidence: Math.round(currentModelConfidence * 100)
+  };
+  testCases.push(row);
+  const tr = document.createElement("tr");
+  [row.number, row.expected, row.detected, row.confidence + "%", row.baseline,
+    row.modelCorrect ? "Sí" : "No", row.baselineCorrect ? "Sí" : "No"].forEach(value => {
+    const td = document.createElement("td");
+    td.textContent = value;
+    tr.appendChild(td);
+  });
+  testRows.appendChild(tr);
+  const modelErrors = testCases.filter(item => !item.modelCorrect).length;
+  const baselineErrors = testCases.filter(item => !item.baselineCorrect).length;
+  testSummary.textContent = testCases.length + "/10 casos · Errores de la IA: " +
+    modelErrors + " · Errores de la línea base (siempre Papel): " + baselineErrors;
+}
+
   return Math.hypot(
     a.x - b.x,
     a.y - b.y,
@@ -539,6 +684,13 @@ function stopCamera() {
   appStatus.textContent = "SISTEMA EN ESPERA";
   gestureValue.textContent = "Esperando...";
   handDetail.textContent = "La IA identificará dedos y gestos.";
+  gameMove.textContent = "Cámara apagada";
+  gameConfidence.textContent = "Sin cámara no hay porcentaje ni sugerencia.";
+  gameReason.textContent = "Activa la cámara para iniciar una ronda.";
+  gameSuggestion.textContent = "No se muestra ninguna sugerencia porque no hay entrada visual.";
+  gameOpponent.textContent = "Oponente en espera";
+  gameResult.textContent = "Partida detenida";
+  resetGameRound();
   faceValue.textContent = "Esperando...";
   faceDetail.textContent = "La IA detectará los puntos del rostro.";
   headValue.textContent = "Esperando...";
@@ -550,5 +702,8 @@ function stopCamera() {
 }
 
 startButton.addEventListener("click", startCamera);
+gameNextButton?.addEventListener("click", resetGameRound);
+saveTestButton?.addEventListener("click", saveTestCase);
+
 stopButton.addEventListener("click", stopCamera);
 window.addEventListener("beforeunload", stopCamera);
